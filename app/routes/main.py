@@ -1,6 +1,6 @@
-from flask import Blueprint, abort, current_app, render_template, request
+from flask import Blueprint, abort, current_app, jsonify, render_template, request
 
-from app.database import fetch_all
+from app.database import fetch_all, fetch_one
 
 main = Blueprint("main", __name__)
 SEVERITY_LEVELS = {"Low", "Medium", "High"}
@@ -9,6 +9,17 @@ SEVERITY_LEVELS = {"Low", "Medium", "High"}
 @main.get("/")
 def index():
     return render_template("index.html")
+
+
+@main.get("/healthz")
+def healthz():
+    try:
+        fetch_one("SELECT 1 AS healthy")
+    except Exception:
+        current_app.logger.exception("CampusShield health check failed.")
+        return jsonify({"status": "unhealthy", "database": "unavailable"}), 503
+
+    return jsonify({"status": "healthy", "database": "connected"}), 200
 
 
 @main.get("/alerts")
