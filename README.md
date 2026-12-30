@@ -41,7 +41,7 @@ campus-shield/
 │   │   ├── admin_dashboard.html
 │   │   └── alerts.html
 │   ├── routes/
-│   │   ├── main.py
+│   │   ├── index.py
 │   │   ├── reports.py
 │   │   └── admin.py
 │   ├── database.py
@@ -99,11 +99,12 @@ campus-shield/
 The SQLite database is created automatically at `instance/campus_shield.sqlite3` on first startup. Existing databases are migrated automatically to add alert severity, publication timestamp, and private tracking-token hash fields. Existing reports submitted before private tracking was introduced do not have a tracking code and cannot be looked up through the new tracking page.
 
 ## Student Report Tracking
-- Each newly submitted report receives a private, randomly generated tracking code.
-- The student sees the code once on the submission confirmation page. It cannot be recovered, so the student must save it.
-- Only a SHA-256 hash of the tracking code is stored in the database.
+- Each newly submitted report receives a cryptographically random private tracking code.
+- The student sees the code once on the submission confirmation page. Save it immediately; it cannot be recovered.
+- Only a SHA-256 hash of the tracking code is stored in SQLite.
 - To look up a report, students must provide both the report ID and the private tracking code.
 - The lookup page reveals only the report ID, category, submission date, and review status. It does not expose the submitted message, sender, URL, reporter name, or private notes.
+- The report confirmation and tracking pages are sent with no-cache headers.
 - A report ID alone is not sufficient to view its status.
 
 ## Alert Publishing Rules
