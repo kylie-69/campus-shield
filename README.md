@@ -3,17 +3,17 @@
 
 A web-based campus phishing reporting platform where students can report suspicious messages, administrators can review reports, and verified alerts can help protect the campus community.
 
-## Problem
-Students often receive fake messages about scholarships, exam results, fee payments, internships, and other campus-related updates. They may not know whether a message is genuine or where to report it.
-
 ## Current Features
 - Responsive landing page and phishing awareness tips
 - Student report form with optional reporter name
 - Report categories for scholarships, exam results, fee payments, internships, and other messages
-- Server-side validation for submitted reports
+- Server-side validation and CSRF protection for submissions
 - SQLite storage with a unique report reference ID
 - Submission confirmation page
-- CSRF token validation for the report form
+- Protected admin sign-in using environment-configured credentials
+- Admin dashboard with report totals and submitted report details
+- Admin review actions to mark reports as Pending, Genuine, or Fraudulent
+- CSRF protection for admin login, status updates, and logout
 
 ## Technology
 - **Frontend:** HTML and CSS
@@ -24,15 +24,17 @@ Students often receive fake messages about scholarships, exam results, fee payme
 ```
 campus-shield/
 ├── app/
-│   ├── static/
-│   │   └── css/style.css
+│   ├── static/css/style.css
 │   ├── templates/
 │   │   ├── index.html
 │   │   ├── report.html
-│   │   └── report_success.html
+│   │   ├── report_success.html
+│   │   ├── admin_login.html
+│   │   └── admin_dashboard.html
 │   ├── routes/
 │   │   ├── main.py
-│   │   └── reports.py
+│   │   ├── reports.py
+│   │   └── admin.py
 │   ├── database.py
 │   └── __init__.py
 ├── instance/                 # Local SQLite database (not committed)
@@ -50,33 +52,45 @@ campus-shield/
    pip install -r requirements.txt
    ```
 
-4. Set a strong secret key in your environment before running outside local development:
+4. Generate a password hash. Replace the sample phrase with a strong password of your own:
+
+   ```bash
+   python -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('YOUR_STRONG_PASSWORD'))"
+   ```
+
+5. Configure environment variables before starting the app.
 
    **Windows PowerShell**
    ```powershell
    $env:SECRET_KEY="replace-with-a-long-random-secret"
+   $env:ADMIN_USERNAME="campus-admin"
+   $env:ADMIN_PASSWORD_HASH="paste-the-generated-password-hash"
    ```
 
    **macOS / Linux**
    ```bash
    export SECRET_KEY="replace-with-a-long-random-secret"
+   export ADMIN_USERNAME="campus-admin"
+   export ADMIN_PASSWORD_HASH="paste-the-generated-password-hash"
    ```
 
-5. Start the app:
+6. Start the app:
 
    ```bash
    python run.py
    ```
 
-6. Open http://127.0.0.1:5000 in your browser.
+7. Open http://127.0.0.1:5000 for the student site or http://127.0.0.1:5000/admin/login for administrator sign-in.
 
 The SQLite database is created automatically at `instance/campus_shield.sqlite3` on first startup.
 
-## Important Notes
+## Deployment and Security Notes
+- Set a long, unique `SECRET_KEY` and a password hash in the hosting provider's environment settings. Never commit real credentials or plaintext passwords.
+- Set `COOKIE_SECURE=1` when the site is served over HTTPS.
+- The admin login currently has no rate limiter; add one before exposing it to the public internet.
+- SQLite is suitable for local development and a small demo. Use persistent storage and backups in deployment, or migrate to a managed database for multi-instance hosting.
 - Do not submit passwords, OTPs, bank details, or other secret credentials in a report.
-- Submitted reports are currently stored locally in SQLite and are awaiting manual administrator review.
-- The administrator dashboard, report status management, verified-alert feed, and production deployment are planned next.
-- Before public deployment, configure a strong `SECRET_KEY`, HTTPS, production hosting, and appropriate database backups.
+- The verified-alert feed, report tracking for students, and production deployment remain planned improvements.
 
 ---
 **CampusShield — Detect. Report. Protect.**
