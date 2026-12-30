@@ -27,8 +27,34 @@ def init_db():
                 message_content TEXT NOT NULL,
                 extra_details TEXT,
                 status TEXT NOT NULL DEFAULT 'Pending',
+                severity TEXT NOT NULL DEFAULT 'Medium',
+                published_at TEXT,
                 created_at TEXT NOT NULL
             )
+            """
+        )
+
+        existing_columns = {
+            row["name"]
+            for row in connection.execute("PRAGMA table_info(reports)").fetchall()
+        }
+
+        if "severity" not in existing_columns:
+            connection.execute(
+                "ALTER TABLE reports ADD COLUMN severity TEXT NOT NULL DEFAULT 'Medium'"
+            )
+
+        if "published_at" not in existing_columns:
+            connection.execute(
+                "ALTER TABLE reports ADD COLUMN published_at TEXT"
+            )
+
+        # Reports already marked Fraudulent by an administrator are verified alerts.
+        connection.execute(
+            """
+            UPDATE reports
+            SET published_at = created_at
+            WHERE status = 'Fraudulent' AND published_at IS NULL
             """
         )
         connection.commit()
