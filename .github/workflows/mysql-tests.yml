@@ -51,6 +51,29 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
 
+      - name: Apply the checked-in MySQL schema
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import mysql.connector
+
+          connection = mysql.connector.connect(
+              host=os.environ["MYSQL_TEST_HOST"],
+              port=int(os.environ["MYSQL_TEST_PORT"]),
+              user=os.environ["MYSQL_TEST_USER"],
+              password=os.environ["MYSQL_TEST_PASSWORD"],
+              database=os.environ["MYSQL_TEST_DATABASE"],
+          )
+          cursor = connection.cursor()
+          try:
+              cursor.execute(Path("database/schema.sql").read_text(encoding="utf-8"))
+              connection.commit()
+          finally:
+              cursor.close()
+              connection.close()
+          PY
+
       - name: Check Python syntax
         run: python -m compileall -q app tests
 
