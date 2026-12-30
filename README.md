@@ -41,7 +41,7 @@ campus-shield/
 │   │   ├── admin_dashboard.html
 │   │   └── alerts.html
 │   ├── routes/
-│   │   ├── index.py
+│   │   ├── main.py
 │   │   ├── reports.py
 │   │   └── admin.py
 │   ├── database.py
