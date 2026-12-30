@@ -188,7 +188,12 @@ The integration suite covers:
 
 ## Continuous Integration
 
-GitHub Actions runs Python syntax checks, JavaScript syntax checks, and the MySQL integration tests on pushes to `main`, pull requests, and manual workflow dispatches. CI starts an isolated MySQL 8 service for each run.
+GitHub Actions starts an isolated MySQL 8 service, applies the checked-in `database/schema.sql`, runs Python syntax checks, checks JavaScript syntax, and executes the integration tests on pushes to `main`, pull requests, and manual workflow dispatches.
+
+The latest verified CI run passed:
+- **5 MySQL integration tests passed**
+- Python syntax compilation passed
+- JavaScript syntax check passed
 
 ## Database Notes
 
@@ -210,7 +215,7 @@ GitHub Actions runs Python syntax checks, JavaScript syntax checks, and the MySQ
 
 ## Testing Status
 
-The automated test suite and CI workflow have been added. The tests still need to execute successfully against a running MySQL server before the application can be called end-to-end tested.
+The automated integration suite has passed against a GitHub Actions MySQL 8 service. This validates the tested report submission, tracking privacy, admin authentication, alert publication, and schema flows in CI. Local deployment still requires configuring your own MySQL credentials and testing the app in that environment.
 
 ---
 **CampusShield — Detect. Report. Protect.**
