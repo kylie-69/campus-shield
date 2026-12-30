@@ -1,7 +1,7 @@
 import hashlib
 import re
 
-from app.database import fetch_one
+from app.database import fetch_all, fetch_one
 
 
 def csrf_from(response):
@@ -150,3 +150,27 @@ def test_admin_can_publish_and_unpublish_verified_alert(app, client):
     public_alerts = client.get("/alerts")
     assert public_alerts.status_code == 200
     assert b"TEST ONLY: claim your scholarship" not in public_alerts.data
+
+
+
+def test_mysql_schema_contains_required_application_columns(app):
+    with app.app_context():
+        columns = fetch_all("SHOW COLUMNS FROM reports")
+
+    names = {column["Field"] for column in columns}
+    assert {
+        "id",
+        "category",
+        "message_content",
+        "status",
+        "severity",
+        "published_at",
+        "tracking_token_hash",
+        "created_at",
+    }.issubset(names)
+
+
+def test_admin_dashboard_requires_authentication(client):
+    response = client.get("/admin/", follow_redirects=False)
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/admin/login")
