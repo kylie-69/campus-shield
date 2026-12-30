@@ -17,15 +17,18 @@
       <p class="eyebrow">YOUR CAMPUS. YOUR SAFETY.</p>
       <h1>Spot a suspicious message?<br><span>Help protect your campus.</span></h1>
       <p class="intro">Report suspicious scholarship, exam, fee or internship messages. Our team reviews reports and shares verified alerts with students.</p>
-      <a class="primary-btn" href="#report">Report a suspicious message</a>
+      <a class="primary-btn" href="{{ url_for('reports.submit_report') }}">Report a suspicious message</a>
     </section>
     <section class="notice">
       <strong>Stay alert.</strong> Never share passwords, OTPs or payment details through an unverified message.
     </section>
-    <section class="section" id="report">
-      <p class="eyebrow">TAKE ACTION</p>
-      <h2>Report a suspicious message</h2>
-      <p>The report form is coming in the next development step.</p>
+    <section class="section report-callout">
+      <div>
+        <p class="eyebrow">SEE SOMETHING? SAY SOMETHING.</p>
+        <h2>Not sure a campus message is genuine?</h2>
+        <p>Send it to CampusShield for review. You can leave your name blank when submitting a report.</p>
+      </div>
+      <a class="primary-btn" href="{{ url_for('reports.submit_report') }}">Submit a report</a>
     </section>
     <section class="section" id="how-it-works">
       <p class="eyebrow">SIMPLE & SAFE</p>
