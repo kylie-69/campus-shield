@@ -9,7 +9,10 @@ A web-based campus phishing reporting platform where students can report suspici
 - Report categories for scholarships, exam results, fee payments, internships, and other messages
 - Server-side validation and CSRF protection for submissions
 - SQLite storage with a unique report reference ID
-- Submission confirmation page
+- One-time private tracking code issued after each new report
+- SHA-256 hash storage for tracking codes (the raw code is not stored in SQLite)
+- Private student report lookup requiring both report ID and tracking code
+- Tracking results expose only report ID, category, submission date, and review status
 - Protected admin sign-in using environment-configured credentials
 - Admin dashboard with report totals and submitted report details
 - Admin review actions to mark reports as Pending, Genuine, or Fraudulent
@@ -17,7 +20,7 @@ A web-based campus phishing reporting platform where students can report suspici
 - Reports marked Fraudulent by an administrator are published to the public verified-alert page
 - Reports changed to Pending or Genuine are removed from public alerts
 - Public alert search and severity filters
-- CSRF protection for admin login, status updates, and logout
+- CSRF protection for admin login, status updates, logout, report submission, and report tracking
 
 ## Technology
 - **Frontend:** HTML and CSS
@@ -33,6 +36,7 @@ campus-shield/
 │   │   ├── index.html
 │   │   ├── report.html
 │   │   ├── report_success.html
+│   │   ├── report_tracking.html
 │   │   ├── admin_login.html
 │   │   ├── admin_dashboard.html
 │   │   └── alerts.html
@@ -88,10 +92,19 @@ campus-shield/
 7. Open these pages:
    - Student home: http://127.0.0.1:5000
    - Submit report: http://127.0.0.1:5000/report
+   - Track report: http://127.0.0.1:5000/track
    - Verified alerts: http://127.0.0.1:5000/alerts
    - Admin sign-in: http://127.0.0.1:5000/admin/login
 
-The SQLite database is created automatically at `instance/campus_shield.sqlite3` on first startup. Existing databases are migrated automatically to add alert severity and publication timestamp fields. Existing reports already marked Fraudulent are treated as verified and appear in the public feed.
+The SQLite database is created automatically at `instance/campus_shield.sqlite3` on first startup. Existing databases are migrated automatically to add alert severity, publication timestamp, and private tracking-token hash fields. Existing reports submitted before private tracking was introduced do not have a tracking code and cannot be looked up through the new tracking page.
+
+## Student Report Tracking
+- Each newly submitted report receives a private, randomly generated tracking code.
+- The student sees the code once on the submission confirmation page. It cannot be recovered, so the student must save it.
+- Only a SHA-256 hash of the tracking code is stored in the database.
+- To look up a report, students must provide both the report ID and the private tracking code.
+- The lookup page reveals only the report ID, category, submission date, and review status. It does not expose the submitted message, sender, URL, reporter name, or private notes.
+- A report ID alone is not sufficient to view its status.
 
 ## Alert Publishing Rules
 - Only reports with status **Fraudulent** and a publication timestamp appear publicly.
@@ -102,7 +115,7 @@ The SQLite database is created automatically at `instance/campus_shield.sqlite3`
 ## Deployment and Security Notes
 - Set a long, unique `SECRET_KEY` and a password hash in the hosting provider's environment settings. Never commit real credentials or plaintext passwords.
 - Set `COOKIE_SECURE=1` when the site is served over HTTPS.
-- The admin login currently has no rate limiter; add one before exposing it to the public internet.
+- Add request rate limiting to public report submission, tracking lookups, and admin login before exposing the app to the public internet.
 - SQLite is suitable for local development and a small demo. Use persistent storage and backups in deployment, or migrate to a managed database for multi-instance hosting.
 - Do not submit passwords, OTPs, bank details, or other secret credentials in a report.
 - Runtime and end-to-end tests should be completed before public deployment.
