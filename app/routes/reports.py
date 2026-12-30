@@ -8,6 +8,7 @@ from flask import (
     Blueprint,
     abort,
     current_app,
+    make_response,
     redirect,
     render_template,
     request,
@@ -38,6 +39,13 @@ def make_tracking_csrf_token():
     token = secrets.token_urlsafe(32)
     session["track_csrf_token"] = token
     return token
+
+
+def private_page(template, **context):
+    response = make_response(render_template(template, **context))
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
+    return response
 
 
 @reports.route("/report", methods=["GET", "POST"])
@@ -100,7 +108,7 @@ def submit_report():
         ), 400
 
     now = datetime.now(timezone.utc)
-    report_id = f"CS-{now.strftime('%Y%m%d')}-{secrets.token_hex(4).upper()}"
+    report_id = f"CS-{now.strftime('%Y%m%d')}-{secrets.token_hex(8).upper()}"
     tracking_code = secrets.token_urlsafe(32)
     tracking_code_hash = hashlib.sha256(tracking_code.encode("utf-8")).hexdigest()
     created_at = now.isoformat(timespec="seconds")
@@ -149,7 +157,7 @@ def report_submitted(report_id):
         tracking_code = session.pop("new_report_tracking_code", None)
         session.pop("new_report_id", None)
 
-    return render_template(
+    return private_page(
         "report_success.html",
         report_id=report_id,
         tracking_code=tracking_code,
@@ -159,7 +167,7 @@ def report_submitted(report_id):
 @reports.route("/track", methods=["GET", "POST"])
 def track_report():
     if request.method == "GET":
-        return render_template(
+        return private_page(
             "report_tracking.html",
             csrf_token=make_tracking_csrf_token(),
             result=None,
@@ -177,7 +185,7 @@ def track_report():
     tracking_code = request.form.get("tracking_code", "").strip()
 
     if not report_id or len(report_id) > 40 or not tracking_code or len(tracking_code) > 128:
-        return render_template(
+        return private_page(
             "report_tracking.html",
             csrf_token=make_tracking_csrf_token(),
             result=None,
@@ -206,7 +214,7 @@ def track_report():
     )
 
     if not valid_code:
-        return render_template(
+        return private_page(
             "report_tracking.html",
             csrf_token=make_tracking_csrf_token(),
             result=None,
@@ -220,7 +228,7 @@ def track_report():
         "status": row["status"],
         "created_at": row["created_at"],
     }
-    return render_template(
+    return private_page(
         "report_tracking.html",
         csrf_token=make_tracking_csrf_token(),
         result=safe_result,
