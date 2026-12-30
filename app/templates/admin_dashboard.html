@@ -17,7 +17,7 @@
   <main class="admin-page">
     <p class="eyebrow">ADMINISTRATION</p>
     <h1 class="admin-title">Report review dashboard</h1>
-    <p class="form-intro">Review submitted reports and update their verification status.</p>
+    <p class="form-intro">Review submissions. Reports marked Fraudulent are automatically published to the public alerts page.</p>
 
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for category, message in messages %}
@@ -42,8 +42,14 @@
               <span class="report-reference">{{ report.id }}</span>
               <h3>{{ report.category }}</h3>
             </div>
-            <span class="status-pill status-{{ report.status|lower }}">{{ report.status }}</span>
+            <div class="report-badges">
+              <span class="status-pill status-{{ report.status|lower }}">{{ report.status }}</span>
+              <span class="severity-pill severity-{{ report.severity|lower }}">{{ report.severity }} severity</span>
+            </div>
           </div>
+          {% if report.published_at %}
+            <p class="published-note">Public alert · {{ report.published_at }}</p>
+          {% endif %}
           <dl class="report-details">
             <dt>Submitted</dt><dd>{{ report.created_at }}</dd>
             <dt>Reporter</dt><dd>{{ report.reporter_name or "Not provided" }}</dd>
@@ -59,13 +65,21 @@
           </dl>
           <form class="status-form" method="post" action="{{ url_for('admin.update_report_status', report_id=report.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <label for="status-{{ loop.index }}">Review decision</label>
-            <select id="status-{{ loop.index }}" name="status">
-              {% for status in statuses %}
-                <option value="{{ status }}" {% if report.status == status %}selected{% endif %}>{{ status }}</option>
-              {% endfor %}
-            </select>
-            <button class="primary-btn" type="submit">Save status</button>
+            <label for="status-{{ loop.index }}">Review decision
+              <select id="status-{{ loop.index }}" name="status">
+                {% for status in statuses %}
+                  <option value="{{ status }}" {% if report.status == status %}selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <label for="severity-{{ loop.index }}">Alert severity
+              <select id="severity-{{ loop.index }}" name="severity">
+                {% for level in severity_levels %}
+                  <option value="{{ level }}" {% if report.severity == level %}selected{% endif %}>{{ level }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <button class="primary-btn" type="submit">Save review</button>
           </form>
         </article>
         {% endfor %}
