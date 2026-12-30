@@ -1,5 +1,6 @@
 import hmac
 import secrets
+from datetime import datetime, timezone
 from functools import wraps
 
 from flask import (
@@ -19,6 +20,7 @@ from app.database import get_db_connection
 
 admin = Blueprint("admin", __name__, url_prefix="/admin")
 ALLOWED_STATUSES = {"Pending", "Genuine", "Fraudulent"}
+ALLOWED_SEVERITIES = {"Low", "Medium", "High"}
 
 
 def create_csrf_token():
@@ -119,6 +121,7 @@ def dashboard():
         counts=counts,
         csrf_token=create_csrf_token(),
         statuses=sorted(ALLOWED_STATUSES),
+        severity_levels=sorted(ALLOWED_SEVERITIES),
     )
 
 
@@ -127,15 +130,30 @@ def dashboard():
 def update_report_status(report_id):
     validate_csrf_token()
     new_status = request.form.get("status", "")
+    new_severity = request.form.get("severity", "Medium")
 
     if new_status not in ALLOWED_STATUSES:
         abort(400, description="Invalid report status.")
 
+    if new_severity not in ALLOWED_SEVERITIES:
+        abort(400, description="Invalid alert severity.")
+
+    published_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+
     connection = get_db_connection()
     try:
         result = connection.execute(
-            "UPDATE reports SET status = ? WHERE id = ?",
-            (new_status, report_id),
+            """
+            UPDATE reports
+            SET status = ?,
+                severity = ?,
+                published_at = CASE
+                    WHEN ? = 'Fraudulent' THEN COALESCE(published_at, ?)
+                    ELSE NULL
+                END
+            WHERE id = ?
+            """,
+            (new_status, new_severity, new_status, published_at, report_id),
         )
         connection.commit()
         if result.rowcount == 0:
@@ -146,5 +164,9 @@ def update_report_status(report_id):
     finally:
         connection.close()
 
-    flash(f"Report {report_id} updated to {new_status}.", "success")
+    if new_status == "Fraudulent":
+        flash(f"Report {report_id} verified and published as a {new_severity.lower()} severity alert.", "success")
+    else:
+        flash(f"Report {report_id} updated to {new_status} and removed from public alerts.", "success")
+
     return redirect(url_for("admin.dashboard"))
