@@ -1,125 +1,191 @@
 # CampusShield 🛡️
 ### Campus Phishing Reporter
 
-A web-based campus phishing reporting platform where students can report suspicious messages, administrators can review reports, and verified alerts can help protect the campus community.
+CampusShield is a campus-focused phishing reporting portal. Students can submit suspicious scholarship, exam, fee-payment, and internship messages. Administrators review submissions, and confirmed fraudulent reports are published as public safety alerts.
 
-## Current Features
-- Responsive landing page and phishing awareness tips
-- Student report form with optional reporter name
-- Report categories for scholarships, exam results, fee payments, internships, and other messages
-- Server-side validation and CSRF protection for submissions
-- SQLite storage with a unique report reference ID
-- One-time private tracking code issued after each new report
-- SHA-256 hash storage for tracking codes (the raw code is not stored in SQLite)
-- Private student report lookup requiring both report ID and tracking code
-- Tracking results expose only report ID, category, submission date, and review status
-- Protected admin sign-in using environment-configured credentials
-- Admin dashboard with report totals and submitted report details
-- Admin review actions to mark reports as Pending, Genuine, or Fraudulent
-- Admin-selected Low, Medium, or High severity for reports
-- Reports marked Fraudulent by an administrator are published to the public verified-alert page
-- Reports changed to Pending or Genuine are removed from public alerts
-- Public alert search and severity filters
-- CSRF protection for admin login, status updates, logout, report submission, and report tracking
+## Technology Stack
 
-## Technology
-- **Frontend:** HTML and CSS
-- **Backend:** Python with Flask
-- **Database:** SQLite
+| Layer | Technology |
+|---|---|
+| Frontend structure | HTML5 |
+| Styling | CSS3 |
+| Frontend interactions | JavaScript |
+| Backend | Python 3 + Flask |
+| Database | MySQL 8+ |
+
+The application uses **MySQL as its primary database**. SQLite is not used by the running application.
+
+## Features
+
+### Student portal
+- Submit suspicious messages with a category, sender, URL, and context.
+- Server-side validation, plus JavaScript validation and live character counters.
+- Receive a report reference ID and a one-time private tracking code.
+- Copy the private tracking code from the confirmation page.
+- Track a report using both the report ID and private code.
+- View only the report category, submission date, and review status in the tracking result.
+
+### Admin portal
+- Environment-configured administrator login.
+- View submitted reports and status totals.
+- Mark reports as Pending, Genuine, or Fraudulent.
+- Choose Low, Medium, or High severity.
+- Confirm before publishing a report as fraudulent.
+- Reports marked Fraudulent appear in the public alerts feed. Changing a report to Pending or Genuine removes it from that feed.
+
+### Public alerts
+- View administrator-verified phishing alerts.
+- Search by sender, category, URL, or message.
+- Filter alerts by severity.
+- Suspicious URLs are shown as plain text, not clickable links.
 
 ## Project Structure
+
 ```
 campus-shield/
 ├── app/
-│   ├── static/css/style.css
+│   ├── routes/
+│   │   ├── main.py
+│   │   ├── reports.py
+│   │   └── admin.py
+│   ├── static/
+│   │   ├── css/
+│   │   │   └── style.css
+│   │   └── js/
+│   │       └── app.js
 │   ├── templates/
 │   │   ├── index.html
 │   │   ├── report.html
 │   │   ├── report_success.html
 │   │   ├── report_tracking.html
+│   │   ├── alerts.html
 │   │   ├── admin_login.html
-│   │   ├── admin_dashboard.html
-│   │   └── alerts.html
-│   ├── routes/
-│   │   ├── main.py
-│   │   ├── reports.py
-│   │   └── admin.py
-│   ├── database.py
-│   └── __init__.py
-├── instance/                 # Local SQLite database (not committed)
-├── run.py
+│   │   └── admin_dashboard.html
+│   ├── __init__.py
+│   └── database.py
+├── database/
+│   └── schema.sql
+├── .env.example
+├── .gitignore
 ├── requirements.txt
+├── run.py
 └── README.md
 ```
 
-## Run Locally
-1. Install Python 3.10 or later.
-2. Create and activate a virtual environment.
-3. Install dependencies:
+## Setup
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+### 1. Install Python dependencies
 
-4. Generate a password hash. Replace the sample phrase with a strong password of your own:
+Use Python 3.10 or later.
 
-   ```bash
-   python -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('YOUR_STRONG_PASSWORD'))"
-   ```
+```bash
+python -m venv .venv
+```
 
-5. Configure environment variables before starting the app.
+Activate the environment:
 
-   **Windows PowerShell**
-   ```powershell
-   $env:SECRET_KEY="replace-with-a-long-random-secret"
-   $env:ADMIN_USERNAME="campus-admin"
-   $env:ADMIN_PASSWORD_HASH="paste-the-generated-password-hash"
-   ```
+**Windows PowerShell**
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
 
-   **macOS / Linux**
-   ```bash
-   export SECRET_KEY="replace-with-a-long-random-secret"
-   export ADMIN_USERNAME="campus-admin"
-   export ADMIN_PASSWORD_HASH="paste-the-generated-password-hash"
-   ```
+**macOS / Linux**
+```bash
+source .venv/bin/activate
+```
 
-6. Start the app:
+Install packages:
 
-   ```bash
-   python run.py
-   ```
+```bash
+pip install -r requirements.txt
+```
 
-7. Open these pages:
-   - Student home: http://127.0.0.1:5000
-   - Submit report: http://127.0.0.1:5000/report
-   - Track report: http://127.0.0.1:5000/track
-   - Verified alerts: http://127.0.0.1:5000/alerts
-   - Admin sign-in: http://127.0.0.1:5000/admin/login
+### 2. Create the MySQL database and user
 
-The SQLite database is created automatically at `instance/campus_shield.sqlite3` on first startup. Existing databases are migrated automatically to add alert severity, publication timestamp, and private tracking-token hash fields. Existing reports submitted before private tracking was introduced do not have a tracking code and cannot be looked up through the new tracking page.
+Run the following in MySQL as a database administrator. Replace the example password with a strong, unique password.
 
-## Student Report Tracking
-- Each newly submitted report receives a cryptographically random private tracking code.
-- The student sees the code once on the submission confirmation page. Save it immediately; it cannot be recovered.
-- Only a SHA-256 hash of the tracking code is stored in SQLite.
-- To look up a report, students must provide both the report ID and the private tracking code.
-- The lookup page reveals only the report ID, category, submission date, and review status. It does not expose the submitted message, sender, URL, reporter name, or private notes.
-- The report confirmation and tracking pages are sent with no-cache headers.
-- A report ID alone is not sufficient to view its status.
+```sql
+CREATE DATABASE campus_shield
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
 
-## Alert Publishing Rules
-- Only reports with status **Fraudulent** and a publication timestamp appear publicly.
-- The admin chooses Low, Medium, or High severity when saving a report review.
-- Changing a report to Pending or Genuine removes it from the public alerts feed.
-- Suspicious URLs on the public alerts page are displayed as plain text, not clickable links.
+CREATE USER 'campus_user'@'localhost'
+  IDENTIFIED BY 'replace-with-a-strong-password';
 
-## Deployment and Security Notes
-- Set a long, unique `SECRET_KEY` and a password hash in the hosting provider's environment settings. Never commit real credentials or plaintext passwords.
-- Set `COOKIE_SECURE=1` when the site is served over HTTPS.
-- Add request rate limiting to public report submission, tracking lookups, and admin login before exposing the app to the public internet.
-- SQLite is suitable for local development and a small demo. Use persistent storage and backups in deployment, or migrate to a managed database for multi-instance hosting.
-- Do not submit passwords, OTPs, bank details, or other secret credentials in a report.
-- Runtime and end-to-end tests should be completed before public deployment.
+GRANT ALL PRIVILEGES ON campus_shield.* TO 'campus_user'@'localhost';
+
+FLUSH PRIVILEGES;
+```
+
+The Flask application creates or upgrades the `reports` table at startup. The matching SQL definition is also provided in `database/schema.sql` for manual setup or review. To apply it manually:
+
+```bash
+mysql -u campus_user -p campus_shield < database/schema.sql
+```
+
+### 3. Configure environment variables
+
+Copy `.env.example` to `.env`, then fill in your own values. The `.env` file is ignored by Git and must never be committed.
+
+Generate an administrator password hash:
+
+```bash
+python -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('YOUR_STRONG_ADMIN_PASSWORD'))"
+```
+
+Paste the generated hash into `ADMIN_PASSWORD_HASH` in your `.env` file. Configure these values:
+
+```dotenv
+SECRET_KEY=replace-with-a-long-random-secret
+ADMIN_USERNAME=campus-admin
+ADMIN_PASSWORD_HASH=paste-generated-password-hash
+MYSQL_HOST=127.0.0.1
+MYSQL_PORT=3306
+MYSQL_DATABASE=campus_shield
+MYSQL_USER=campus_user
+MYSQL_PASSWORD=your-mysql-user-password
+COOKIE_SECURE=0
+```
+
+For an HTTPS deployment, set `COOKIE_SECURE=1`.
+
+### 4. Start CampusShield
+
+```bash
+python run.py
+```
+
+Open these routes locally:
+
+| Page | URL |
+|---|---|
+| Student home | http://127.0.0.1:5000/ |
+| Submit a report | http://127.0.0.1:5000/report |
+| Track a report | http://127.0.0.1:5000/track |
+| Verified alerts | http://127.0.0.1:5000/alerts |
+| Admin login | http://127.0.0.1:5000/admin/login |
+| Admin dashboard | http://127.0.0.1:5000/admin/ |
+
+## Database Notes
+
+- MySQL is the application's live database. Configure a reachable MySQL server before starting Flask.
+- The schema uses InnoDB and utf8mb4.
+- The app checks and adds the severity, publication timestamp, and tracking-token hash columns when upgrading an older MySQL reports table.
+- Older SQLite data from an earlier prototype is not automatically imported. Export and migrate any data that must be retained before switching environments.
+
+## Security Notes
+
+- The administrator password is stored as a Werkzeug password hash in environment configuration, not as plaintext in the repository.
+- Student tracking codes are randomly generated. Only the SHA-256 hash is stored in MySQL.
+- Both the report ID and private tracking code are required to view a report status.
+- Tracking results do not expose the submitted message, sender, URL, reporter name, or private notes.
+- Report confirmation and tracking responses use no-cache headers.
+- Student forms and admin actions use CSRF tokens.
+- Before public deployment, add rate limiting to report submissions, tracking lookups, and admin login; use HTTPS; set strong secrets; and configure MySQL backups and least-privilege credentials.
+
+## Testing Status
+
+The repository files have been updated for the MySQL stack. Runtime and end-to-end testing still need to be run against a configured MySQL server before the project is presented as fully tested.
 
 ---
 **CampusShield — Detect. Report. Protect.**
