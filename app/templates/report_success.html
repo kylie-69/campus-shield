@@ -9,7 +9,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="{{ url_for('main.index') }}">🛡️ CampusShield</a>
-    <nav><a href="{{ url_for('main.index') }}">Home</a></nav>
+    <nav><a href="{{ url_for('main.index') }}">Home</a><a href="{{ url_for('reports.track_report') }}">Track report</a></nav>
   </header>
   <main class="success-page">
     <div class="success-icon" aria-hidden="true">✓</div>
@@ -19,9 +19,23 @@
     <div class="reference-card">
       <span>Your report reference ID</span>
       <strong>{{ report_id }}</strong>
-      <p>Save this ID so you can refer to your submission later.</p>
+      <p>Keep this ID. You will need it to check your report status.</p>
     </div>
-    <a class="primary-btn" href="{{ url_for('main.index') }}">Back to CampusShield</a>
+
+    {% if tracking_code %}
+    <div class="tracking-code-card">
+      <p class="eyebrow">PRIVATE TRACKING CODE</p>
+      <strong>{{ tracking_code }}</strong>
+      <p><b>Save this code now.</b> It is displayed only once and cannot be recovered. Keep it private; anyone with both the report ID and this code can view the report status.</p>
+    </div>
+    <a class="primary-btn" href="{{ url_for('reports.track_report') }}">Track your report</a>
+    {% else %}
+    <div class="privacy-note">
+      This confirmation page no longer has the one-time tracking code. The code was shown immediately after the report was submitted.
+    </div>
+    <a class="primary-btn" href="{{ url_for('reports.submit_report') }}">Submit another report</a>
+    {% endif %}
+    <p><a class="text-link" href="{{ url_for('main.index') }}">Back to CampusShield</a></p>
   </main>
   <footer>CampusShield · Detect. Report. Protect.</footer>
 </body>
