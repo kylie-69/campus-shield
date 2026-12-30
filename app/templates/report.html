@@ -31,7 +31,7 @@
     </div>
     {% endif %}
 
-    <form class="report-form" method="post" action="{{ url_for('reports.submit_report') }}">
+    <form class="report-form" data-report-form method="post" action="{{ url_for('reports.submit_report') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
       <label for="reporter_name">Your name <span>Optional</span></label>
@@ -58,17 +58,20 @@
              placeholder="https://example.com">
 
       <label for="message_content">Suspicious message <span class="required">Required</span></label>
-      <textarea id="message_content" name="message_content" rows="6" maxlength="5000" required
+      <textarea id="message_content" name="message_content" rows="6" maxlength="5000" required data-count-input data-count-output="message-count"
                 placeholder="Paste the message text or describe what happened.">{{ form_data.get('message_content', '') }}</textarea>
+      <p class="field-counter" id="message-count" aria-live="polite"></p>
 
       <label for="extra_details">Additional details <span>Optional</span></label>
-      <textarea id="extra_details" name="extra_details" rows="4" maxlength="2000"
+      <textarea id="extra_details" name="extra_details" rows="4" maxlength="2000" data-count-input data-count-output="details-count"
                 placeholder="Where did you receive it? Any other context?">{{ form_data.get('extra_details', '') }}</textarea>
+      <p class="field-counter" id="details-count" aria-live="polite"></p>
 
       <button class="primary-btn submit-btn" type="submit">Submit report</button>
       <p class="form-footnote">After submission, save both your report ID and private tracking code. They are required to check your report status.</p>
     </form>
   </main>
   <footer>CampusShield · Detect. Report. Protect.</footer>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </body>
 </html>
