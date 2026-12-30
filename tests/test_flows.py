@@ -64,6 +64,12 @@ def test_public_pages_render(client):
         assert response.status_code == 200
 
 
+def test_health_check_reports_database_connection(client):
+    response = client.get("/healthz")
+    assert response.status_code == 200
+    assert response.get_json() == {"status": "healthy", "database": "connected"}
+
+
 def test_student_report_is_saved_and_tracking_is_private(app, client):
     report_id, tracking_code = submit_sample_report(client)
 
