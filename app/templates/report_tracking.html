@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Privately check the status of a CampusShield report.">
+  <title>Track a Report | CampusShield</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('main.index') }}">🛡️ CampusShield</a>
+    <nav>
+      <a href="{{ url_for('main.index') }}">Home</a>
+      <a href="{{ url_for('main.alerts') }}">Verified alerts</a>
+      <a href="{{ url_for('reports.submit_report') }}">Report a message</a>
+    </nav>
+  </header>
+  <main class="tracking-page">
+    <p class="eyebrow">PRIVATE REPORT LOOKUP</p>
+    <h1 class="form-title">Track your report.</h1>
+    <p class="form-intro">Enter the report ID and private tracking code you received after submitting your report. Both are required to view its status.</p>
+
+    {% if error %}
+      <div class="error-panel" role="alert">{{ error }}</div>
+    {% endif %}
+
+    <form class="report-form tracking-form" method="post" action="{{ url_for('reports.track_report') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="report_id">Report ID</label>
+      <input id="report_id" name="report_id" type="text" maxlength="40" required
+             autocomplete="off" spellcheck="false" placeholder="CS-20261230-AB12CD34"
+             value="{{ report_id or '' }}">
+      <label for="tracking_code">Private tracking code</label>
+      <input id="tracking_code" name="tracking_code" type="password" maxlength="128" required
+             autocomplete="off" spellcheck="false" placeholder="Paste your private tracking code">
+      <button class="primary-btn submit-btn" type="submit">Check report status</button>
+      <p class="form-footnote">Keep your tracking code private. CampusShield staff will never ask you to share it publicly.</p>
+    </form>
+
+    {% if result %}
+    <section class="tracking-result" aria-live="polite">
+      <p class="eyebrow">REPORT FOUND</p>
+      <h2>{{ result.id }}</h2>
+      <div class="tracking-status status-{{ result.status|lower }}">{{ result.status }}</div>
+      <dl class="tracking-details">
+        <dt>Category</dt><dd>{{ result.category }}</dd>
+        <dt>Submitted</dt><dd>{{ result.created_at }}</dd>
+      </dl>
+      {% if result.status == "Pending" %}
+        <p class="form-footnote">Your report is waiting for administrator review. Please check again later.</p>
+      {% elif result.status == "Genuine" %}
+        <p class="form-footnote">An administrator reviewed this report and marked it genuine.</p>
+      {% elif result.status == "Fraudulent" %}
+        <p class="form-footnote">An administrator verified this report as fraudulent. A public safety alert has been published.</p>
+        <a class="text-link" href="{{ url_for('main.alerts') }}">View verified alerts</a>
+      {% endif %}
+    </section>
+    {% endif %}
+  </main>
+  <footer>CampusShield · Detect. Report. Protect.</footer>
+</body>
+</html>
