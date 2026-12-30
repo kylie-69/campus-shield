@@ -16,7 +16,7 @@ from flask import (
 )
 from werkzeug.security import check_password_hash
 
-from app.database import get_db_connection
+from app.database import execute_write, fetch_all, fetch_one
 
 admin = Blueprint("admin", __name__, url_prefix="/admin")
 ALLOWED_STATUSES = {"Pending", "Genuine", "Fraudulent"}
@@ -97,23 +97,23 @@ def logout():
 @admin.get("/")
 @admin_required
 def dashboard():
-    connection = get_db_connection()
     try:
-        report_rows = connection.execute(
+        report_rows = fetch_all(
             "SELECT * FROM reports ORDER BY created_at DESC"
-        ).fetchall()
-        counts = connection.execute(
+        )
+        counts = fetch_one(
             """
             SELECT
                 COUNT(*) AS total,
-                SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END) AS pending,
-                SUM(CASE WHEN status = 'Genuine' THEN 1 ELSE 0 END) AS genuine,
-                SUM(CASE WHEN status = 'Fraudulent' THEN 1 ELSE 0 END) AS fraudulent
+                COALESCE(SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END), 0) AS pending,
+                COALESCE(SUM(CASE WHEN status = 'Genuine' THEN 1 ELSE 0 END), 0) AS genuine,
+                COALESCE(SUM(CASE WHEN status = 'Fraudulent' THEN 1 ELSE 0 END), 0) AS fraudulent
             FROM reports
             """
-        ).fetchone()
-    finally:
-        connection.close()
+        )
+    except Exception:
+        current_app.logger.exception("Could not load the CampusShield admin dashboard.")
+        abort(500, description="The dashboard is temporarily unavailable.")
 
     return render_template(
         "admin_dashboard.html",
@@ -138,31 +138,31 @@ def update_report_status(report_id):
     if new_severity not in ALLOWED_SEVERITIES:
         abort(400, description="Invalid alert severity.")
 
-    published_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    published_at = datetime.now(timezone.utc).replace(tzinfo=None)
 
-    connection = get_db_connection()
     try:
-        result = connection.execute(
+        affected_rows = execute_write(
             """
             UPDATE reports
-            SET status = ?,
-                severity = ?,
+            SET status = %s,
+                severity = %s,
                 published_at = CASE
-                    WHEN ? = 'Fraudulent' THEN COALESCE(published_at, ?)
+                    WHEN %s = 'Fraudulent' THEN COALESCE(published_at, %s)
                     ELSE NULL
                 END
-            WHERE id = ?
+            WHERE id = %s
             """,
             (new_status, new_severity, new_status, published_at, report_id),
         )
-        connection.commit()
-        if result.rowcount == 0:
-            abort(404, description="Report not found.")
     except Exception:
-        connection.rollback()
-        raise
-    finally:
-        connection.close()
+        current_app.logger.exception("Could not update the report review status.")
+        abort(500, description="The report could not be updated. Please try again.")
+
+    if affected_rows == 0:
+        # MySQL can report zero changed rows when the selected values are unchanged.
+        existing = fetch_one("SELECT id FROM reports WHERE id = %s", (report_id,))
+        if not existing:
+            abort(404, description="Report not found.")
 
     if new_status == "Fraudulent":
         flash(f"Report {report_id} verified and published as a {new_severity.lower()} severity alert.", "success")
