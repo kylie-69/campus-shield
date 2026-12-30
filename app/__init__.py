@@ -9,15 +9,17 @@ def create_app():
     app = Flask(__name__, instance_relative_config=True)
     app.config.update(
         SECRET_KEY=os.environ.get("SECRET_KEY", "dev-secret-change-before-deploy"),
-        DATABASE=os.path.join(app.instance_path, "campus_shield.sqlite3"),
         ADMIN_USERNAME=os.environ.get("ADMIN_USERNAME"),
         ADMIN_PASSWORD_HASH=os.environ.get("ADMIN_PASSWORD_HASH"),
+        MYSQL_HOST=os.environ.get("MYSQL_HOST", "127.0.0.1"),
+        MYSQL_PORT=int(os.environ.get("MYSQL_PORT", "3306")),
+        MYSQL_DATABASE=os.environ.get("MYSQL_DATABASE", "campus_shield"),
+        MYSQL_USER=os.environ.get("MYSQL_USER", "campus_user"),
+        MYSQL_PASSWORD=os.environ.get("MYSQL_PASSWORD", ""),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
     )
-
-    os.makedirs(app.instance_path, exist_ok=True)
 
     from app.routes.main import main
     from app.routes.reports import reports
