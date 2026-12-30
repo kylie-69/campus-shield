@@ -1,62 +1,102 @@
-import os
-import sqlite3
-
+import mysql.connector
 from flask import current_app
 
 
 def get_db_connection():
-    connection = sqlite3.connect(current_app.config["DATABASE"])
-    connection.row_factory = sqlite3.Row
-    return connection
+    return mysql.connector.connect(
+        host=current_app.config["MYSQL_HOST"],
+        port=current_app.config["MYSQL_PORT"],
+        user=current_app.config["MYSQL_USER"],
+        password=current_app.config["MYSQL_PASSWORD"],
+        database=current_app.config["MYSQL_DATABASE"],
+        charset="utf8mb4",
+        collation="utf8mb4_unicode_ci",
+        connection_timeout=10,
+        autocommit=False,
+    )
+
+
+def fetch_all(sql, params=()):
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    try:
+        cursor.execute(sql, tuple(params))
+        return cursor.fetchall()
+    finally:
+        cursor.close()
+        connection.close()
+
+
+def fetch_one(sql, params=()):
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    try:
+        cursor.execute(sql, tuple(params))
+        return cursor.fetchone()
+    finally:
+        cursor.close()
+        connection.close()
+
+
+def execute_write(sql, params=()):
+    connection = get_db_connection()
+    cursor = connection.cursor()
+    try:
+        cursor.execute(sql, tuple(params))
+        connection.commit()
+        return cursor.rowcount
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        cursor.close()
+        connection.close()
 
 
 def init_db():
-    database_path = current_app.config["DATABASE"]
-    os.makedirs(os.path.dirname(database_path), exist_ok=True)
-
     connection = get_db_connection()
+    cursor = connection.cursor()
     try:
-        connection.execute(
+        cursor.execute(
             """
             CREATE TABLE IF NOT EXISTS reports (
-                id TEXT PRIMARY KEY,
-                reporter_name TEXT,
-                category TEXT NOT NULL,
-                sender TEXT,
-                suspicious_url TEXT,
+                id VARCHAR(40) PRIMARY KEY,
+                reporter_name VARCHAR(80) NULL,
+                category VARCHAR(40) NOT NULL,
+                sender VARCHAR(160) NULL,
+                suspicious_url VARCHAR(2048) NULL,
                 message_content TEXT NOT NULL,
-                extra_details TEXT,
-                status TEXT NOT NULL DEFAULT 'Pending',
-                severity TEXT NOT NULL DEFAULT 'Medium',
-                published_at TEXT,
-                tracking_token_hash TEXT,
-                created_at TEXT NOT NULL
-            )
+                extra_details TEXT NULL,
+                status VARCHAR(20) NOT NULL DEFAULT 'Pending',
+                severity VARCHAR(10) NOT NULL DEFAULT 'Medium',
+                published_at DATETIME(6) NULL,
+                tracking_token_hash CHAR(64) NULL,
+                created_at DATETIME(6) NOT NULL,
+                INDEX idx_reports_status_published (status, published_at),
+                INDEX idx_reports_created_at (created_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
             """
         )
 
-        existing_columns = {
-            row["name"]
-            for row in connection.execute("PRAGMA table_info(reports)").fetchall()
-        }
+        cursor.execute("SHOW COLUMNS FROM reports")
+        existing_columns = {row[0] for row in cursor.fetchall()}
 
         if "severity" not in existing_columns:
-            connection.execute(
-                "ALTER TABLE reports ADD COLUMN severity TEXT NOT NULL DEFAULT 'Medium'"
+            cursor.execute(
+                "ALTER TABLE reports ADD COLUMN severity VARCHAR(10) NOT NULL DEFAULT 'Medium'"
             )
 
         if "published_at" not in existing_columns:
-            connection.execute(
-                "ALTER TABLE reports ADD COLUMN published_at TEXT"
+            cursor.execute(
+                "ALTER TABLE reports ADD COLUMN published_at DATETIME(6) NULL"
             )
 
         if "tracking_token_hash" not in existing_columns:
-            connection.execute(
-                "ALTER TABLE reports ADD COLUMN tracking_token_hash TEXT"
+            cursor.execute(
+                "ALTER TABLE reports ADD COLUMN tracking_token_hash CHAR(64) NULL"
             )
 
-        # Reports already marked Fraudulent by an administrator are verified alerts.
-        connection.execute(
+        cursor.execute(
             """
             UPDATE reports
             SET published_at = created_at
@@ -64,5 +104,9 @@ def init_db():
             """
         )
         connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
     finally:
+        cursor.close()
         connection.close()
