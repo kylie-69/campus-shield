@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Submit a suspicious campus message to CampusShield for review.">
+  <title>Report a Message | CampusShield</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('main.index') }}">🛡️ CampusShield</a>
+    <nav><a href="{{ url_for('main.index') }}">Home</a><a href="{{ url_for('main.index') }}#safety">Safety tips</a></nav>
+  </header>
+  <main class="form-page">
+    <a class="back-link" href="{{ url_for('main.index') }}">← Back to home</a>
+    <p class="eyebrow">STUDENT REPORT</p>
+    <h1 class="form-title">Tell us what looks suspicious.</h1>
+    <p class="form-intro">Share the details you have. An administrator can review the report and verify it.</p>
+
+    <div class="privacy-note">
+      <strong>Important:</strong> Do not include passwords, OTPs, bank details, or other secret credentials in your report.
+    </div>
+
+    {% if errors %}
+    <div class="error-panel" role="alert">
+      <strong>Please check the following:</strong>
+      <ul>
+        {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <form class="report-form" method="post" action="{{ url_for('reports.submit_report') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+      <label for="reporter_name">Your name <span>Optional</span></label>
+      <input id="reporter_name" name="reporter_name" type="text" maxlength="80"
+             autocomplete="name" value="{{ form_data.get('reporter_name', '') }}"
+             placeholder="You can leave this blank">
+
+      <label for="category">Message category <span class="required">Required</span></label>
+      <select id="category" name="category" required>
+        <option value="">Select a category</option>
+        {% for category in categories %}
+        <option value="{{ category }}" {% if form_data.get('category') == category %}selected{% endif %}>{{ category }}</option>
+        {% endfor %}
+      </select>
+
+      <label for="sender">Sender or source <span>Optional</span></label>
+      <input id="sender" name="sender" type="text" maxlength="160"
+             value="{{ form_data.get('sender', '') }}"
+             placeholder="Email address, phone number, or account name">
+
+      <label for="suspicious_url">Suspicious link <span>Optional</span></label>
+      <input id="suspicious_url" name="suspicious_url" type="url" maxlength="2048"
+             value="{{ form_data.get('suspicious_url', '') }}"
+             placeholder="https://example.com">
+
+      <label for="message_content">Suspicious message <span class="required">Required</span></label>
+      <textarea id="message_content" name="message_content" rows="6" maxlength="5000" required
+                placeholder="Paste the message text or describe what happened.">{{ form_data.get('message_content', '') }}</textarea>
+
+      <label for="extra_details">Additional details <span>Optional</span></label>
+      <textarea id="extra_details" name="extra_details" rows="4" maxlength="2000"
+                placeholder="Where did you receive it? Any other context?">{{ form_data.get('extra_details', '') }}</textarea>
+
+      <button class="primary-btn submit-btn" type="submit">Submit report</button>
+      <p class="form-footnote">Your report will be saved with a unique reference ID. Please keep it for your records.</p>
+    </form>
+  </main>
+  <footer>CampusShield · Detect. Report. Protect.</footer>
+</body>
+</html>
