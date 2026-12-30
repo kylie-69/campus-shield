@@ -13,6 +13,10 @@ A web-based campus phishing reporting platform where students can report suspici
 - Protected admin sign-in using environment-configured credentials
 - Admin dashboard with report totals and submitted report details
 - Admin review actions to mark reports as Pending, Genuine, or Fraudulent
+- Admin-selected Low, Medium, or High severity for reports
+- Reports marked Fraudulent by an administrator are published to the public verified-alert page
+- Reports changed to Pending or Genuine are removed from public alerts
+- Public alert search and severity filters
 - CSRF protection for admin login, status updates, and logout
 
 ## Technology
@@ -30,7 +34,8 @@ campus-shield/
 │   │   ├── report.html
 │   │   ├── report_success.html
 │   │   ├── admin_login.html
-│   │   └── admin_dashboard.html
+│   │   ├── admin_dashboard.html
+│   │   └── alerts.html
 │   ├── routes/
 │   │   ├── main.py
 │   │   ├── reports.py
@@ -80,9 +85,19 @@ campus-shield/
    python run.py
    ```
 
-7. Open http://127.0.0.1:5000 for the student site or http://127.0.0.1:5000/admin/login for administrator sign-in.
+7. Open these pages:
+   - Student home: http://127.0.0.1:5000
+   - Submit report: http://127.0.0.1:5000/report
+   - Verified alerts: http://127.0.0.1:5000/alerts
+   - Admin sign-in: http://127.0.0.1:5000/admin/login
 
-The SQLite database is created automatically at `instance/campus_shield.sqlite3` on first startup.
+The SQLite database is created automatically at `instance/campus_shield.sqlite3` on first startup. Existing databases are migrated automatically to add alert severity and publication timestamp fields. Existing reports already marked Fraudulent are treated as verified and appear in the public feed.
+
+## Alert Publishing Rules
+- Only reports with status **Fraudulent** and a publication timestamp appear publicly.
+- The admin chooses Low, Medium, or High severity when saving a report review.
+- Changing a report to Pending or Genuine removes it from the public alerts feed.
+- Suspicious URLs on the public alerts page are displayed as plain text, not clickable links.
 
 ## Deployment and Security Notes
 - Set a long, unique `SECRET_KEY` and a password hash in the hosting provider's environment settings. Never commit real credentials or plaintext passwords.
@@ -90,7 +105,7 @@ The SQLite database is created automatically at `instance/campus_shield.sqlite3`
 - The admin login currently has no rate limiter; add one before exposing it to the public internet.
 - SQLite is suitable for local development and a small demo. Use persistent storage and backups in deployment, or migrate to a managed database for multi-instance hosting.
 - Do not submit passwords, OTPs, bank details, or other secret credentials in a report.
-- The verified-alert feed, report tracking for students, and production deployment remain planned improvements.
+- Runtime and end-to-end tests should be completed before public deployment.
 
 ---
 **CampusShield — Detect. Report. Protect.**
