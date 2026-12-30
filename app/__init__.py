@@ -14,7 +14,7 @@ def create_app():
         SECRET_KEY=os.environ.get("SECRET_KEY", "dev-secret-change-before-deploy"),
         ADMIN_USERNAME=os.environ.get("ADMIN_USERNAME"),
         ADMIN_PASSWORD_HASH=os.environ.get("ADMIN_PASSWORD_HASH"),
-        MYSQL_HOST=os.environ.get("MYSQL_HOST", "127.0.0.1"),
+        MYSQL_HOST=os.environ.get("MYSQL_HOST", "localhost"),
         MYSQL_PORT=int(os.environ.get("MYSQL_PORT", "3306")),
         MYSQL_DATABASE=os.environ.get("MYSQL_DATABASE", "campus_shield"),
         MYSQL_USER=os.environ.get("MYSQL_USER", "campus_user"),
