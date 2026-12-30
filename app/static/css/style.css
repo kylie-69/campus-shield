@@ -159,3 +159,7 @@ footer { padding: 28px 8%; border-top: 1px solid #e9ebf2; color: #737d90; text-a
   .tracking-details dd { margin-bottom: 9px; }
   .tracking-code-card { padding: 18px; }
 }
+
+.field-counter { margin: -4px 0 4px; color: #7a8496; font-size: .8rem; text-align: right; }
+.copy-button { padding: 10px 14px; border: 1px solid #cbd3ef; border-radius: 8px; background: #fff; color: #394ba8; font: inherit; font-weight: 700; cursor: pointer; }
+.copy-feedback { min-height: 1.2em; margin: 5px 0; color: #216b3a; font-size: .85rem; }
