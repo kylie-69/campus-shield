@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report Submitted | CampusShield</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('main.index') }}">🛡️ CampusShield</a>
+    <nav><a href="{{ url_for('main.index') }}">Home</a></nav>
+  </header>
+  <main class="success-page">
+    <div class="success-icon" aria-hidden="true">✓</div>
+    <p class="eyebrow">REPORT RECEIVED</p>
+    <h1 class="success-title">Thank you for helping protect your campus.</h1>
+    <p class="form-intro">Your report has been saved and is awaiting administrator review.</p>
+    <div class="reference-card">
+      <span>Your report reference ID</span>
+      <strong>{{ report_id }}</strong>
+      <p>Save this ID so you can refer to your submission later.</p>
+    </div>
+    <a class="primary-btn" href="{{ url_for('main.index') }}">Back to CampusShield</a>
+  </main>
+  <footer>CampusShield · Detect. Report. Protect.</footer>
+</body>
+</html>
