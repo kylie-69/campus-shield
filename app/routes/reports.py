@@ -1,3 +1,4 @@
+import hashlib
 import hmac
 import secrets
 from datetime import datetime, timezone
@@ -30,6 +31,12 @@ CATEGORIES = (
 def make_csrf_token():
     token = secrets.token_urlsafe(32)
     session["csrf_token"] = token
+    return token
+
+
+def make_tracking_csrf_token():
+    token = secrets.token_urlsafe(32)
+    session["track_csrf_token"] = token
     return token
 
 
@@ -93,7 +100,9 @@ def submit_report():
         ), 400
 
     now = datetime.now(timezone.utc)
-    report_id = f"CS-{now.strftime('%Y%m%d')}-{secrets.token_hex(3).upper()}"
+    report_id = f"CS-{now.strftime('%Y%m%d')}-{secrets.token_hex(4).upper()}"
+    tracking_code = secrets.token_urlsafe(32)
+    tracking_code_hash = hashlib.sha256(tracking_code.encode("utf-8")).hexdigest()
     created_at = now.isoformat(timespec="seconds")
 
     connection = get_db_connection()
@@ -102,9 +111,9 @@ def submit_report():
             """
             INSERT INTO reports (
                 id, reporter_name, category, sender, suspicious_url,
-                message_content, extra_details, created_at
+                message_content, extra_details, tracking_token_hash, created_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 report_id,
@@ -114,6 +123,7 @@ def submit_report():
                 suspicious_url or None,
                 form_data["message_content"],
                 form_data["extra_details"] or None,
+                tracking_code_hash,
                 created_at,
             ),
         )
@@ -126,9 +136,94 @@ def submit_report():
         connection.close()
 
     session.pop("csrf_token", None)
+    # Show the private code once on the confirmation page; only its hash is stored in SQLite.
+    session["new_report_id"] = report_id
+    session["new_report_tracking_code"] = tracking_code
     return redirect(url_for("reports.report_submitted", report_id=report_id))
 
 
 @reports.get("/report/submitted/<report_id>")
 def report_submitted(report_id):
-    return render_template("report_success.html", report_id=report_id)
+    tracking_code = None
+    if session.get("new_report_id") == report_id:
+        tracking_code = session.pop("new_report_tracking_code", None)
+        session.pop("new_report_id", None)
+
+    return render_template(
+        "report_success.html",
+        report_id=report_id,
+        tracking_code=tracking_code,
+    )
+
+
+@reports.route("/track", methods=["GET", "POST"])
+def track_report():
+    if request.method == "GET":
+        return render_template(
+            "report_tracking.html",
+            csrf_token=make_tracking_csrf_token(),
+            result=None,
+            error=None,
+            report_id="",
+        )
+
+    submitted_token = request.form.get("csrf_token", "")
+    saved_token = session.get("track_csrf_token", "")
+    if not saved_token or not hmac.compare_digest(submitted_token, saved_token):
+        abort(400, description="Your tracking form expired. Please reload and try again.")
+
+    session.pop("track_csrf_token", None)
+    report_id = request.form.get("report_id", "").strip().upper()
+    tracking_code = request.form.get("tracking_code", "").strip()
+
+    if not report_id or len(report_id) > 40 or not tracking_code or len(tracking_code) > 128:
+        return render_template(
+            "report_tracking.html",
+            csrf_token=make_tracking_csrf_token(),
+            result=None,
+            error="We could not find a matching report. Check both values and try again.",
+            report_id=report_id,
+        ), 400
+
+    supplied_hash = hashlib.sha256(tracking_code.encode("utf-8")).hexdigest()
+    connection = get_db_connection()
+    try:
+        row = connection.execute(
+            """
+            SELECT id, category, status, created_at, tracking_token_hash
+            FROM reports
+            WHERE id = ?
+            """,
+            (report_id,),
+        ).fetchone()
+    finally:
+        connection.close()
+
+    valid_code = bool(
+        row
+        and row["tracking_token_hash"]
+        and hmac.compare_digest(supplied_hash, row["tracking_token_hash"])
+    )
+
+    if not valid_code:
+        return render_template(
+            "report_tracking.html",
+            csrf_token=make_tracking_csrf_token(),
+            result=None,
+            error="We could not find a matching report. Check both values and try again.",
+            report_id=report_id,
+        ), 400
+
+    safe_result = {
+        "id": row["id"],
+        "category": row["category"],
+        "status": row["status"],
+        "created_at": row["created_at"],
+    }
+    return render_template(
+        "report_tracking.html",
+        csrf_token=make_tracking_csrf_token(),
+        result=safe_result,
+        error=None,
+        report_id=report_id,
+    )
