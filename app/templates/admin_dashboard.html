@@ -63,7 +63,7 @@
               <dt>Additional details</dt><dd class="message-content">{{ report.extra_details }}</dd>
             {% endif %}
           </dl>
-          <form class="status-form" method="post" action="{{ url_for('admin.update_report_status', report_id=report.id) }}">
+          <form class="status-form" data-review-form method="post" action="{{ url_for('admin.update_report_status', report_id=report.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <label for="status-{{ loop.index }}">Review decision
               <select id="status-{{ loop.index }}" name="status">
@@ -92,5 +92,6 @@
     </section>
   </main>
   <footer>CampusShield · Administrator dashboard</footer>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
 </body>
 </html>
