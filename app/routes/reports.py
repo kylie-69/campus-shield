@@ -16,7 +16,7 @@ from flask import (
     url_for,
 )
 
-from app.database import get_db_connection
+from app.database import execute_write, fetch_one
 
 reports = Blueprint("reports", __name__)
 
@@ -107,21 +107,19 @@ def submit_report():
             csrf_token=make_csrf_token(),
         ), 400
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     report_id = f"CS-{now.strftime('%Y%m%d')}-{secrets.token_hex(8).upper()}"
     tracking_code = secrets.token_urlsafe(32)
     tracking_code_hash = hashlib.sha256(tracking_code.encode("utf-8")).hexdigest()
-    created_at = now.isoformat(timespec="seconds")
 
-    connection = get_db_connection()
     try:
-        connection.execute(
+        execute_write(
             """
             INSERT INTO reports (
                 id, reporter_name, category, sender, suspicious_url,
                 message_content, extra_details, tracking_token_hash, created_at
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (
                 report_id,
@@ -132,19 +130,15 @@ def submit_report():
                 form_data["message_content"],
                 form_data["extra_details"] or None,
                 tracking_code_hash,
-                created_at,
+                now,
             ),
         )
-        connection.commit()
     except Exception:
-        connection.rollback()
         current_app.logger.exception("Could not save a CampusShield report.")
         abort(500, description="We could not save your report. Please try again.")
-    finally:
-        connection.close()
 
     session.pop("csrf_token", None)
-    # Show the private code once on the confirmation page; only its hash is stored in SQLite.
+    # Show the private code once on the confirmation page; only its hash is stored in MySQL.
     session["new_report_id"] = report_id
     session["new_report_tracking_code"] = tracking_code
     return redirect(url_for("reports.report_submitted", report_id=report_id))
@@ -194,18 +188,18 @@ def track_report():
         ), 400
 
     supplied_hash = hashlib.sha256(tracking_code.encode("utf-8")).hexdigest()
-    connection = get_db_connection()
     try:
-        row = connection.execute(
+        row = fetch_one(
             """
             SELECT id, category, status, created_at, tracking_token_hash
             FROM reports
-            WHERE id = ?
+            WHERE id = %s
             """,
             (report_id,),
-        ).fetchone()
-    finally:
-        connection.close()
+        )
+    except Exception:
+        current_app.logger.exception("Could not look up a CampusShield report.")
+        abort(500, description="We could not check the report right now. Please try again.")
 
     valid_code = bool(
         row
