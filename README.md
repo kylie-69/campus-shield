@@ -72,6 +72,8 @@ campus-shield/
 ├── .gitignore
 ├── compose.yaml
 ├── pytest.ini
+├── railway.json
+├── Procfile
 ├── requirements.txt
 ├── requirements-dev.txt
 ├── run.py
@@ -186,9 +188,20 @@ The integration suite covers:
 - Admin review publishes a fraudulent alert and changing the status to Genuine removes it from the public feed.
 - The MySQL reports table contains the fields required by the application.
 
-## Continuous Integration
+## Deployment
 
-GitHub Actions starts an isolated MySQL 8 service, applies the checked-in `database/schema.sql`, runs Python syntax checks, checks JavaScript syntax, and executes the integration tests on pushes to `main`, pull requests, and manual workflow dispatches.
+The repository includes `railway.json` and a `Procfile` for production startup with Gunicorn. The `/healthz` endpoint checks whether MySQL is reachable and is used as the deployment health check.
+
+To deploy on Railway:
+
+1. Connect the Railway account and create a new project from this GitHub repository.
+2. Add a MySQL service to the same project.
+3. In the Flask app service, set `SECRET_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, and `COOKIE_SECURE=1`.
+4. Map the MySQL service variables to the app's `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD` settings. The app also recognizes Railway's native `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, and `MYSQLPASSWORD` names.
+5. Deploy the app service and confirm its `/healthz` check returns HTTP 200.
+
+Do not commit a real `.env` file or database credentials. The application creates or upgrades the `reports` table when it starts.
+
 
 The latest verified CI run passed:
 - **5 MySQL integration tests passed**
@@ -215,7 +228,7 @@ The latest verified CI run passed:
 
 ## Testing Status
 
-The automated integration suite has passed against a GitHub Actions MySQL 8 service. This validates the tested report submission, tracking privacy, admin authentication, alert publication, and schema flows in CI. Local deployment still requires configuring your own MySQL credentials and testing the app in that environment.
+The automated integration suite has passed against a GitHub Actions MySQL 8 service. This validates the tested report submission, tracking privacy, admin authentication, alert publication, and schema flows in CI. A production deployment still requires connecting a MySQL service, configuring production secrets, and confirming the live health check.
 
 ---
 **CampusShield — Detect. Report. Protect.**
