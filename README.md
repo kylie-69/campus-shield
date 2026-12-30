@@ -139,7 +139,7 @@ Paste the generated hash into `ADMIN_PASSWORD_HASH` in your `.env` file. Configu
 SECRET_KEY=replace-with-a-long-random-secret
 ADMIN_USERNAME=campus-admin
 ADMIN_PASSWORD_HASH=paste-generated-password-hash
-MYSQL_HOST=127.0.0.1
+MYSQL_HOST=localhost
 MYSQL_PORT=3306
 MYSQL_DATABASE=campus_shield
 MYSQL_USER=campus_user
