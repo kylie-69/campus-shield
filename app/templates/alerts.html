@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CampusShield verified campus phishing alerts.">
+  <title>Verified Alerts | CampusShield</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('main.index') }}">🛡️ CampusShield</a>
+    <nav>
+      <a href="{{ url_for('main.index') }}">Home</a>
+      <a href="{{ url_for('reports.submit_report') }}">Report a message</a>
+      <a href="{{ url_for('admin.login') }}">Admin</a>
+    </nav>
+  </header>
+  <main class="alerts-page">
+    <p class="eyebrow">CAMPUS THREAT UPDATES</p>
+    <h1 class="alerts-title">Verified phishing alerts.</h1>
+    <p class="form-intro">These reports have been reviewed by a CampusShield administrator and marked fraudulent. Stay informed and avoid engaging with suspicious senders or links.</p>
+
+    <section class="alert-safety-note">
+      <strong>Safety reminder:</strong> Do not open suspicious links or reply to the sender. If you received a similar message, report it to CampusShield.
+    </section>
+
+    <form class="alert-filters" method="get" action="{{ url_for('main.alerts') }}">
+      <label class="search-field" for="alert-search">
+        <span>Search alerts</span>
+        <input id="alert-search" name="q" type="search" maxlength="100" value="{{ search_query }}" placeholder="Search sender, category or message">
+      </label>
+      <label class="severity-filter" for="severity-filter">
+        <span>Severity</span>
+        <select id="severity-filter" name="severity">
+          <option value="">All levels</option>
+          {% for level in severity_levels %}
+          <option value="{{ level }}" {% if selected_severity == level %}selected{% endif %}>{{ level }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <button class="primary-btn" type="submit">Apply filters</button>
+      {% if search_query or selected_severity %}
+        <a class="clear-filters" href="{{ url_for('main.alerts') }}">Clear</a>
+      {% endif %}
+    </form>
+
+    <div class="alerts-results-heading">
+      <h2>Published alerts</h2>
+      <span>{{ alerts|length }} result{% if alerts|length != 1 %}s{% endif %}</span>
+    </div>
+
+    {% if alerts %}
+      <section class="alerts-list" aria-label="Verified phishing alerts">
+        {% for alert in alerts %}
+        <article class="public-alert-card">
+          <div class="public-alert-top">
+            <div>
+              <span class="report-reference">{{ alert.id }}</span>
+              <h3>{{ alert.category }} scam report</h3>
+            </div>
+            <span class="severity-pill severity-{{ alert.severity|lower }}">{{ alert.severity }} severity</span>
+          </div>
+          <p class="alert-published">Verified alert · {{ alert.published_at }}</p>
+          {% if alert.sender %}
+            <p class="alert-meta"><strong>Reported sender:</strong> {{ alert.sender }}</p>
+          {% endif %}
+          <div class="alert-message">{{ alert.message_content }}</div>
+          {% if alert.suspicious_url %}
+            <div class="alert-url">
+              <strong>Reported suspicious link</strong>
+              <span>{{ alert.suspicious_url }}</span>
+              <small>Displayed for identification only. Do not open this link.</small>
+            </div>
+          {% endif %}
+          {% if alert.extra_details %}
+            <p class="alert-extra"><strong>Additional context:</strong> {{ alert.extra_details }}</p>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </section>
+    {% else %}
+      <div class="empty-state">
+        <h3>No matching alerts</h3>
+        <p>There are no published alerts matching these filters right now. Stay cautious and report anything suspicious.</p>
+      </div>
+    {% endif %}
+  </main>
+  <footer>CampusShield · Detect. Report. Protect.</footer>
+</body>
+</html>
