@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | CampusShield</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('main.index') }}">🛡️ CampusShield</a>
+    <form method="post" action="{{ url_for('admin.logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="text-button" type="submit">Sign out</button>
+    </form>
+  </header>
+  <main class="admin-page">
+    <p class="eyebrow">ADMINISTRATION</p>
+    <h1 class="admin-title">Report review dashboard</h1>
+    <p class="form-intro">Review submitted reports and update their verification status.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <div class="flash-message {{ category }}">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <section class="stats-grid" aria-label="Report totals">
+      <article><span>Total reports</span><strong>{{ counts.total or 0 }}</strong></article>
+      <article><span>Pending</span><strong>{{ counts.pending or 0 }}</strong></article>
+      <article><span>Genuine</span><strong>{{ counts.genuine or 0 }}</strong></article>
+      <article><span>Fraudulent</span><strong>{{ counts.fraudulent or 0 }}</strong></article>
+    </section>
+
+    <section class="admin-reports">
+      <h2>Submitted reports</h2>
+      {% if reports %}
+        {% for report in reports %}
+        <article class="admin-report-card">
+          <div class="report-card-top">
+            <div>
+              <span class="report-reference">{{ report.id }}</span>
+              <h3>{{ report.category }}</h3>
+            </div>
+            <span class="status-pill status-{{ report.status|lower }}">{{ report.status }}</span>
+          </div>
+          <dl class="report-details">
+            <dt>Submitted</dt><dd>{{ report.created_at }}</dd>
+            <dt>Reporter</dt><dd>{{ report.reporter_name or "Not provided" }}</dd>
+            <dt>Sender</dt><dd>{{ report.sender or "Not provided" }}</dd>
+            {% if report.suspicious_url %}
+              <dt>Suspicious link</dt>
+              <dd><a href="{{ report.suspicious_url }}" target="_blank" rel="noopener noreferrer">{{ report.suspicious_url }}</a></dd>
+            {% endif %}
+            <dt>Message</dt><dd class="message-content">{{ report.message_content }}</dd>
+            {% if report.extra_details %}
+              <dt>Additional details</dt><dd class="message-content">{{ report.extra_details }}</dd>
+            {% endif %}
+          </dl>
+          <form class="status-form" method="post" action="{{ url_for('admin.update_report_status', report_id=report.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label for="status-{{ loop.index }}">Review decision</label>
+            <select id="status-{{ loop.index }}" name="status">
+              {% for status in statuses %}
+                <option value="{{ status }}" {% if report.status == status %}selected{% endif %}>{{ status }}</option>
+              {% endfor %}
+            </select>
+            <button class="primary-btn" type="submit">Save status</button>
+          </form>
+        </article>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state">
+          <h3>No reports yet</h3>
+          <p>Student submissions will appear here when they are received.</p>
+        </div>
+      {% endif %}
+    </section>
+  </main>
+  <footer>CampusShield · Administrator dashboard</footer>
+</body>
+</html>
