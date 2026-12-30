@@ -12,6 +12,7 @@
     <a class="brand" href="{{ url_for('main.index') }}">🛡️ CampusShield</a>
     <nav>
       <a href="{{ url_for('main.index') }}">Home</a>
+      <a href="{{ url_for('reports.track_report') }}">Track report</a>
       <a href="{{ url_for('reports.submit_report') }}">Report a message</a>
       <a href="{{ url_for('admin.login') }}">Admin</a>
     </nav>
@@ -20,11 +21,9 @@
     <p class="eyebrow">CAMPUS THREAT UPDATES</p>
     <h1 class="alerts-title">Verified phishing alerts.</h1>
     <p class="form-intro">These reports have been reviewed by a CampusShield administrator and marked fraudulent. Stay informed and avoid engaging with suspicious senders or links.</p>
-
     <section class="alert-safety-note">
       <strong>Safety reminder:</strong> Do not open suspicious links or reply to the sender. If you received a similar message, report it to CampusShield.
     </section>
-
     <form class="alert-filters" method="get" action="{{ url_for('main.alerts') }}">
       <label class="search-field" for="alert-search">
         <span>Search alerts</span>
@@ -44,12 +43,10 @@
         <a class="clear-filters" href="{{ url_for('main.alerts') }}">Clear</a>
       {% endif %}
     </form>
-
     <div class="alerts-results-heading">
       <h2>Published alerts</h2>
       <span>{{ alerts|length }} result{% if alerts|length != 1 %}s{% endif %}</span>
     </div>
-
     {% if alerts %}
       <section class="alerts-list" aria-label="Verified phishing alerts">
         {% for alert in alerts %}
