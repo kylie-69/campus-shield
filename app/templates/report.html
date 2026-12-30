@@ -10,7 +10,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="{{ url_for('main.index') }}">🛡️ CampusShield</a>
-    <nav><a href="{{ url_for('main.index') }}">Home</a><a href="{{ url_for('main.index') }}#safety">Safety tips</a></nav>
+    <nav><a href="{{ url_for('main.index') }}">Home</a><a href="{{ url_for('reports.track_report') }}">Track report</a><a href="{{ url_for('main.index') }}#safety">Safety tips</a></nav>
   </header>
   <main class="form-page">
     <a class="back-link" href="{{ url_for('main.index') }}">← Back to home</a>
@@ -66,7 +66,7 @@
                 placeholder="Where did you receive it? Any other context?">{{ form_data.get('extra_details', '') }}</textarea>
 
       <button class="primary-btn submit-btn" type="submit">Submit report</button>
-      <p class="form-footnote">Your report will be saved with a unique reference ID. Please keep it for your records.</p>
+      <p class="form-footnote">After submission, save both your report ID and private tracking code. They are required to check your report status.</p>
     </form>
   </main>
   <footer>CampusShield · Detect. Report. Protect.</footer>
