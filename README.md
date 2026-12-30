@@ -3,7 +3,7 @@
 
 CampusShield is a campus-focused phishing reporting portal. Students can submit suspicious scholarship, exam, fee-payment, and internship messages. Administrators review submissions, and confirmed fraudulent reports are published as public safety alerts.
 
-## Technology Stack
+## Required Technology Stack
 
 | Layer | Technology |
 |---|---|
@@ -13,13 +13,13 @@ CampusShield is a campus-focused phishing reporting portal. Students can submit 
 | Backend | Python 3 + Flask |
 | Database | MySQL 8+ |
 
-The application uses **MySQL as its primary database**. SQLite is not used by the running application.
+MySQL is the application's primary database. SQLite is not used by the running application.
 
 ## Features
 
 ### Student portal
-- Submit suspicious messages with a category, sender, URL, and context.
-- Server-side validation, plus JavaScript validation and live character counters.
+- Submit suspicious messages with category, sender, URL, and context.
+- Server-side validation plus JavaScript validation and live character counters.
 - Receive a report reference ID and a one-time private tracking code.
 - Copy the private tracking code from the confirmation page.
 - Track a report using both the report ID and private code.
@@ -43,16 +43,15 @@ The application uses **MySQL as its primary database**. SQLite is not used by th
 
 ```
 campus-shield/
+├── .github/workflows/mysql-tests.yml
 ├── app/
 │   ├── routes/
 │   │   ├── main.py
 │   │   ├── reports.py
 │   │   └── admin.py
 │   ├── static/
-│   │   ├── css/
-│   │   │   └── style.css
-│   │   └── js/
-│   │       └── app.js
+│   │   ├── css/style.css
+│   │   └── js/app.js
 │   ├── templates/
 │   │   ├── index.html
 │   │   ├── report.html
@@ -64,25 +63,71 @@ campus-shield/
 │   ├── __init__.py
 │   └── database.py
 ├── database/
-│   └── schema.sql
+│   ├── schema.sql
+│   └── init-test-db.sql
+├── tests/
+│   ├── conftest.py
+│   └── test_flows.py
 ├── .env.example
 ├── .gitignore
+├── compose.yaml
+├── pytest.ini
 ├── requirements.txt
+├── requirements-dev.txt
 ├── run.py
 └── README.md
 ```
 
-## Setup
+## Local Setup
 
-### 1. Install Python dependencies
+### 1. Prepare environment variables
 
-Use Python 3.10 or later.
+Copy `.env.example` to `.env` and replace all example values:
+
+```bash
+cp .env.example .env
+```
+
+On Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Generate an administrator password hash:
+
+```bash
+python -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('YOUR_STRONG_ADMIN_PASSWORD'))"
+```
+
+Paste the generated hash into `ADMIN_PASSWORD_HASH`. Use unique values for `SECRET_KEY`, `MYSQL_ROOT_PASSWORD`, and `MYSQL_PASSWORD`. Set `MYSQL_TEST_PASSWORD` to the MySQL root password for the local test database.
+
+### 2. Start MySQL 8 with Docker Compose
+
+Install Docker Desktop, then run:
+
+```bash
+docker compose up -d db
+docker compose ps
+```
+
+The Compose service starts MySQL 8, creates the `campus_shield` application database and the separate `campus_shield_test` test database, and stores its data in a named Docker volume.
+
+The test database initialization script runs when the MySQL data volume is first created. If you already have an older volume, create the test database manually:
+
+```bash
+docker compose exec db mysql -uroot -p -e "CREATE DATABASE IF NOT EXISTS campus_shield_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+```
+
+### 3. Install Python packages
+
+Use Python 3.10 or later:
 
 ```bash
 python -m venv .venv
 ```
 
-Activate the environment:
+Activate the virtual environment:
 
 **Windows PowerShell**
 ```powershell
@@ -94,68 +139,19 @@ Activate the environment:
 source .venv/bin/activate
 ```
 
-Install packages:
+Install application and test dependencies:
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 ```
 
-### 2. Create the MySQL database and user
-
-Run the following in MySQL as a database administrator. Replace the example password with a strong, unique password.
-
-```sql
-CREATE DATABASE campus_shield
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-CREATE USER 'campus_user'@'localhost'
-  IDENTIFIED BY 'replace-with-a-strong-password';
-
-GRANT ALL PRIVILEGES ON campus_shield.* TO 'campus_user'@'localhost';
-
-FLUSH PRIVILEGES;
-```
-
-The Flask application creates or upgrades the `reports` table at startup. The matching SQL definition is also provided in `database/schema.sql` for manual setup or review. To apply it manually:
-
-```bash
-mysql -u campus_user -p campus_shield < database/schema.sql
-```
-
-### 3. Configure environment variables
-
-Copy `.env.example` to `.env`, then fill in your own values. The `.env` file is ignored by Git and must never be committed.
-
-Generate an administrator password hash:
-
-```bash
-python -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('YOUR_STRONG_ADMIN_PASSWORD'))"
-```
-
-Paste the generated hash into `ADMIN_PASSWORD_HASH` in your `.env` file. Configure these values:
-
-```dotenv
-SECRET_KEY=replace-with-a-long-random-secret
-ADMIN_USERNAME=campus-admin
-ADMIN_PASSWORD_HASH=paste-generated-password-hash
-MYSQL_HOST=localhost
-MYSQL_PORT=3306
-MYSQL_DATABASE=campus_shield
-MYSQL_USER=campus_user
-MYSQL_PASSWORD=your-mysql-user-password
-COOKIE_SECURE=0
-```
-
-For an HTTPS deployment, set `COOKIE_SECURE=1`.
-
-### 4. Start CampusShield
+### 4. Run the application
 
 ```bash
 python run.py
 ```
 
-Open these routes locally:
+Open these routes:
 
 | Page | URL |
 |---|---|
@@ -166,12 +162,41 @@ Open these routes locally:
 | Admin login | http://127.0.0.1:5000/admin/login |
 | Admin dashboard | http://127.0.0.1:5000/admin/ |
 
+The Flask application creates or upgrades the `reports` table when it starts. The matching table definition is in `database/schema.sql`.
+
+## Run Automated Tests
+
+Tests use the separate `campus_shield_test` database, not the application database. Confirm that the MySQL service is running and that `MYSQL_TEST_HOST`, `MYSQL_TEST_PORT`, `MYSQL_TEST_DATABASE`, `MYSQL_TEST_USER`, and `MYSQL_TEST_PASSWORD` in `.env` point to the test database.
+
+Run:
+
+```bash
+python -m compileall -q app tests
+node --check app/static/js/app.js
+pytest -v
+```
+
+The integration suite covers:
+- Student, report, tracking, and alerts pages render.
+- A student report is inserted into MySQL.
+- The tracking code is stored as a SHA-256 hash.
+- Invalid tracking credentials are rejected.
+- Valid tracking credentials expose status only, not the submitted message or reporter name.
+- Admin dashboard access requires authentication.
+- Admin review publishes a fraudulent alert and changing the status to Genuine removes it from the public feed.
+- The MySQL reports table contains the fields required by the application.
+
+## Continuous Integration
+
+GitHub Actions runs Python syntax checks, JavaScript syntax checks, and the MySQL integration tests on pushes to `main`, pull requests, and manual workflow dispatches. CI starts an isolated MySQL 8 service for each run.
+
 ## Database Notes
 
-- MySQL is the application's live database. Configure a reachable MySQL server before starting Flask.
+- MySQL is the application's live database.
 - The schema uses InnoDB and utf8mb4.
-- The app checks and adds the severity, publication timestamp, and tracking-token hash columns when upgrading an older MySQL reports table.
-- Older SQLite data from an earlier prototype is not automatically imported. Export and migrate any data that must be retained before switching environments.
+- Existing MySQL installations are upgraded for severity, publication timestamp, and tracking-token hash fields.
+- Older SQLite data from the first prototype is not imported automatically. Back up and migrate any records that need to be retained before switching environments.
+- The test database must be kept separate from real or production data.
 
 ## Security Notes
 
@@ -185,7 +210,7 @@ Open these routes locally:
 
 ## Testing Status
 
-The repository files have been updated for the MySQL stack. Runtime and end-to-end testing still need to be run against a configured MySQL server before the project is presented as fully tested.
+The automated test suite and CI workflow have been added. The tests still need to execute successfully against a running MySQL server before the application can be called end-to-end tested.
 
 ---
 **CampusShield — Detect. Report. Protect.**
