@@ -1,6 +1,6 @@
-from flask import Blueprint, render_template, request
+from flask import Blueprint, abort, current_app, render_template, request
 
-from app.database import get_db_connection
+from app.database import fetch_all
 
 main = Blueprint("main", __name__)
 SEVERITY_LEVELS = {"Low", "Medium", "High"}
@@ -26,7 +26,7 @@ def alerts():
     parameters = []
 
     if selected_severity:
-        conditions.append("severity = ?")
+        conditions.append("severity = %s")
         parameters.append(selected_severity)
 
     if search_query:
@@ -34,11 +34,11 @@ def alerts():
         conditions.append(
             """
             (
-                category LIKE ? OR
-                sender LIKE ? OR
-                suspicious_url LIKE ? OR
-                message_content LIKE ? OR
-                extra_details LIKE ?
+                category LIKE %s OR
+                sender LIKE %s OR
+                suspicious_url LIKE %s OR
+                message_content LIKE %s OR
+                extra_details LIKE %s
             )
             """
         )
@@ -53,11 +53,11 @@ def alerts():
         LIMIT 100
     """
 
-    connection = get_db_connection()
     try:
-        alert_rows = connection.execute(sql, parameters).fetchall()
-    finally:
-        connection.close()
+        alert_rows = fetch_all(sql, parameters)
+    except Exception:
+        current_app.logger.exception("Could not load public phishing alerts.")
+        abort(500, description="Verified alerts are temporarily unavailable.")
 
     return render_template(
         "alerts.html",
