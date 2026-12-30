@@ -29,6 +29,7 @@ def init_db():
                 status TEXT NOT NULL DEFAULT 'Pending',
                 severity TEXT NOT NULL DEFAULT 'Medium',
                 published_at TEXT,
+                tracking_token_hash TEXT,
                 created_at TEXT NOT NULL
             )
             """
@@ -47,6 +48,11 @@ def init_db():
         if "published_at" not in existing_columns:
             connection.execute(
                 "ALTER TABLE reports ADD COLUMN published_at TEXT"
+            )
+
+        if "tracking_token_hash" not in existing_columns:
+            connection.execute(
+                "ALTER TABLE reports ADD COLUMN tracking_token_hash TEXT"
             )
 
         # Reports already marked Fraudulent by an administrator are verified alerts.
