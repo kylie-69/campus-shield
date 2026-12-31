@@ -56,7 +56,7 @@
             <dt>Sender</dt><dd>{{ report.sender or "Not provided" }}</dd>
             {% if report.suspicious_url %}
               <dt>Suspicious link</dt>
-              <dd><a href="{{ report.suspicious_url }}" target="_blank" rel="noopener noreferrer">{{ report.suspicious_url }}</a></dd>
+              <dd><code class="untrusted-url">{{ report.suspicious_url }}</code><span class="form-footnote">Untrusted URL — do not open it.</span></dd>
             {% endif %}
             <dt>Message</dt><dd class="message-content">{{ report.message_content }}</dd>
             {% if report.extra_details %}
