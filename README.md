@@ -1,49 +1,109 @@
-# CampusShield 🛡️
-### Campus Phishing Reporter
+<div align="center">
 
-CampusShield is a campus-focused phishing reporting portal. Students can submit suspicious scholarship, exam, fee-payment, and internship messages. Administrators review submissions, and confirmed fraudulent reports are published as public safety alerts.
+# 🛡️ CampusShield
 
-## Required Technology Stack
+### A safer campus starts with one report.
+
+A campus-focused phishing reporting and awareness platform that helps students report suspicious scholarship, examination, fee-payment, and internship messages — and helps administrators review and publish verified safety alerts.
+
+<br/>
+
+**Detect. Report. Protect.**
+
+</div>
+
+---
+
+## Contents
+
+- [Overview](#overview)
+- [How It Works](#how-it-works)
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [Project Structure](#project-structure)
+- [Getting Started](#getting-started)
+- [Configuration](#configuration)
+- [Run and Test](#run-and-test)
+- [Deployment](#deployment)
+- [Security and Privacy](#security-and-privacy)
+- [Database](#database)
+
+---
+
+## Overview
+
+CampusShield gives students a straightforward way to submit suspicious messages and check the review status of their reports. Administrators can investigate submissions, classify their severity, and publish confirmed fraudulent reports to a public alerts feed.
+
+The application uses **Python and Flask** for its backend and **MySQL 8+** as its primary database. The student-facing interface is built with HTML, CSS, and JavaScript.
+
+## How It Works
+
+```text
+Student
+   │
+   ▼
+Submit suspicious message
+   │
+   ▼
+CampusShield stores the report in MySQL
+   │
+   ├── Student receives report ID + private tracking code
+   │
+   ▼
+Administrator reviews the submission
+   │
+   ├── Pending ──► Awaiting review
+   ├── Genuine ──► Not published as an alert
+   └── Fraudulent ──► Published to public alerts
+                              │
+                              ▼
+                       Campus awareness
+```
+
+## Features
+
+### 🎓 Student portal
+- Submit suspicious messages with category, sender, URL, and supporting context.
+- Get a report reference ID and a one-time private tracking code.
+- Track a report using both credentials.
+- View the review status without exposing the original report details.
+- Use client-side feedback and server-side validation.
+
+### 🔎 Admin review
+- Protected administrator sign-in using environment-configured credentials.
+- Review submitted reports and status totals.
+- Set a report to **Pending**, **Genuine**, or **Fraudulent**.
+- Assign **Low**, **Medium**, or **High** severity.
+- Confirm before publishing a report as fraudulent.
+- Remove an alert from the public feed when its status changes away from Fraudulent.
+
+### 📢 Public safety alerts
+- Browse administrator-reviewed phishing alerts.
+- Search by sender, category, URL, or message.
+- Filter alerts by severity.
+- Display suspicious URLs as non-clickable text to reduce accidental visits.
+
+## Technology Stack
 
 | Layer | Technology |
 |---|---|
 | Frontend structure | HTML5 |
 | Styling | CSS3 |
 | Frontend interactions | JavaScript |
-| Backend | Python 3 + Flask |
+| Backend | Python 3, Flask |
 | Database | MySQL 8+ |
+| Production server | Gunicorn |
+| Automated testing | Pytest, GitHub Actions |
+| Local database | Docker Compose |
 
-MySQL is the application's primary database. SQLite is not used by the running application.
-
-## Features
-
-### Student portal
-- Submit suspicious messages with category, sender, URL, and context.
-- Server-side validation plus JavaScript validation and live character counters.
-- Receive a report reference ID and a one-time private tracking code.
-- Copy the private tracking code from the confirmation page.
-- Track a report using both the report ID and private code.
-- View only the report category, submission date, and review status in the tracking result.
-
-### Admin portal
-- Environment-configured administrator login.
-- View submitted reports and status totals.
-- Mark reports as Pending, Genuine, or Fraudulent.
-- Choose Low, Medium, or High severity.
-- Confirm before publishing a report as fraudulent.
-- Reports marked Fraudulent appear in the public alerts feed. Changing a report to Pending or Genuine removes it from that feed.
-
-### Public alerts
-- View administrator-verified phishing alerts.
-- Search by sender, category, URL, or message.
-- Filter alerts by severity.
-- Suspicious URLs are shown as plain text, not clickable links.
+> MySQL is the primary application database. SQLite is not used by the running application.
 
 ## Project Structure
 
-```
+```text
 campus-shield/
-├── .github/workflows/mysql-tests.yml
+├── .github/workflows/
+│   └── mysql-tests.yml
 ├── app/
 │   ├── routes/
 │   │   ├── main.py
@@ -53,13 +113,6 @@ campus-shield/
 │   │   ├── css/style.css
 │   │   └── js/app.js
 │   ├── templates/
-│   │   ├── index.html
-│   │   ├── report.html
-│   │   ├── report_success.html
-│   │   ├── report_tracking.html
-│   │   ├── alerts.html
-│   │   ├── admin_login.html
-│   │   └── admin_dashboard.html
 │   ├── __init__.py
 │   └── database.py
 ├── database/
@@ -69,67 +122,66 @@ campus-shield/
 │   ├── conftest.py
 │   └── test_flows.py
 ├── .env.example
-├── .gitignore
 ├── compose.yaml
-├── pytest.ini
-├── railway.json
 ├── Procfile
+├── railway.json
 ├── requirements.txt
 ├── requirements-dev.txt
 ├── run.py
 └── README.md
 ```
 
-## Local Setup
+## Getting Started
 
-### 1. Prepare environment variables
+### Prerequisites
 
-Copy `.env.example` to `.env` and replace all example values:
+- Python 3.10 or later
+- Docker Desktop with Docker Compose
+- Git
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/kylie-69/campus-shield.git
+cd campus-shield
+```
+
+### 2. Create your environment file
+
+macOS / Linux:
 
 ```bash
 cp .env.example .env
 ```
 
-On Windows PowerShell:
+Windows PowerShell:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Generate an administrator password hash:
-
-```bash
-python -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('YOUR_STRONG_ADMIN_PASSWORD'))"
-```
-
-Paste the generated hash into `ADMIN_PASSWORD_HASH`. Use unique values for `SECRET_KEY`, `MYSQL_ROOT_PASSWORD`, and `MYSQL_PASSWORD`. Set `MYSQL_TEST_PASSWORD` to the MySQL root password for the local test database.
-
-### 2. Start MySQL 8 with Docker Compose
-
-Install Docker Desktop, then run:
+### 3. Start MySQL
 
 ```bash
 docker compose up -d db
 docker compose ps
 ```
 
-The Compose service starts MySQL 8, creates the `campus_shield` application database and the separate `campus_shield_test` test database, and stores its data in a named Docker volume.
+The Compose setup starts MySQL 8 and prepares the application database and a separate test database.
 
-The test database initialization script runs when the MySQL data volume is first created. If you already have an older volume, create the test database manually:
+If the test database was not initialized because an older Docker volume already existed, create it manually:
 
 ```bash
 docker compose exec db mysql -uroot -p -e "CREATE DATABASE IF NOT EXISTS campus_shield_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 ```
 
-### 3. Install Python packages
-
-Use Python 3.10 or later:
+### 4. Create a virtual environment
 
 ```bash
 python -m venv .venv
 ```
 
-Activate the virtual environment:
+Activate it:
 
 **Windows PowerShell**
 ```powershell
@@ -141,36 +193,45 @@ Activate the virtual environment:
 source .venv/bin/activate
 ```
 
-Install application and test dependencies:
+### 5. Install dependencies
 
 ```bash
 pip install -r requirements-dev.txt
 ```
 
-### 4. Run the application
+### 6. Configure administrator credentials
+
+Generate a password hash:
+
+```bash
+python -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('YOUR_STRONG_ADMIN_PASSWORD'))"
+```
+
+Add the generated hash to `ADMIN_PASSWORD_HASH` in `.env`. Set unique values for `SECRET_KEY`, `MYSQL_ROOT_PASSWORD`, and `MYSQL_PASSWORD`. Configure the `MYSQL_TEST_*` variables for the separate test database.
+
+Never commit your real `.env` file or production credentials.
+
+## Run and Test
+
+Start the development server:
 
 ```bash
 python run.py
 ```
 
-Open these routes:
+The application is available at `http://127.0.0.1:5000`.
 
-| Page | URL |
+| Page | Local route |
 |---|---|
-| Student home | http://127.0.0.1:5000/ |
-| Submit a report | http://127.0.0.1:5000/report |
-| Track a report | http://127.0.0.1:5000/track |
-| Verified alerts | http://127.0.0.1:5000/alerts |
-| Admin login | http://127.0.0.1:5000/admin/login |
-| Admin dashboard | http://127.0.0.1:5000/admin/ |
+| Student home | `/` |
+| Submit a report | `/report` |
+| Track a report | `/track` |
+| Public alerts | `/alerts` |
+| Admin login | `/admin/login` |
+| Admin dashboard | `/admin/` |
+| Health check | `/healthz` |
 
-The Flask application creates or upgrades the `reports` table when it starts. The matching table definition is in `database/schema.sql`.
-
-## Run Automated Tests
-
-Tests use the separate `campus_shield_test` database, not the application database. Confirm that the MySQL service is running and that `MYSQL_TEST_HOST`, `MYSQL_TEST_PORT`, `MYSQL_TEST_DATABASE`, `MYSQL_TEST_USER`, and `MYSQL_TEST_PASSWORD` in `.env` point to the test database.
-
-Run:
+Run the checks:
 
 ```bash
 python -m compileall -q app tests
@@ -178,57 +239,49 @@ node --check app/static/js/app.js
 pytest -v
 ```
 
-The integration suite covers:
-- Student, report, tracking, and alerts pages render.
-- A student report is inserted into MySQL.
-- The tracking code is stored as a SHA-256 hash.
-- Invalid tracking credentials are rejected.
-- Valid tracking credentials expose status only, not the submitted message or reporter name.
-- Admin dashboard access requires authentication.
-- Admin review publishes a fraudulent alert and changing the status to Genuine removes it from the public feed.
-- The MySQL reports table contains the fields required by the application.
+The integration tests use the separate `campus_shield_test` database. Do not point test configuration at production data.
+
+The test suite covers page rendering, MySQL report storage, tracking-code hashing and privacy, admin authentication, alert publication, and database schema requirements.
 
 ## Deployment
 
-The repository includes `railway.json` and a `Procfile` for production startup with Gunicorn. The `/healthz` endpoint checks whether MySQL is reachable and is used as the deployment health check.
+The repository includes a `Procfile` and `railway.json` for a Gunicorn-based Railway deployment.
 
-To deploy on Railway:
+1. Create a Railway project from this GitHub repository.
+2. Add a MySQL service to the project.
+3. Configure `SECRET_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, and `COOKIE_SECURE=1` for the application service.
+4. Map the MySQL service connection values to `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD`. Railway's native `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, and `MYSQLPASSWORD` names are also recognized.
+5. Deploy and verify that `/healthz` returns HTTP 200.
 
-1. Connect the Railway account and create a new project from this GitHub repository.
-2. Add a MySQL service to the same project.
-3. In the Flask app service, set `SECRET_KEY`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, and `COOKIE_SECURE=1`.
-4. Map the MySQL service variables to the app's `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USER`, and `MYSQL_PASSWORD` settings. The app also recognizes Railway's native `MYSQLHOST`, `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, and `MYSQLPASSWORD` names.
-5. Deploy the app service and confirm its `/healthz` check returns HTTP 200.
+A successful build is not, by itself, proof of a healthy production deployment. Confirm database connectivity and the live health check after deployment.
 
-Do not commit a real `.env` file or database credentials. The application creates or upgrades the `reports` table when it starts.
+## Security and Privacy
 
-
-The latest verified CI run passed:
-- **5 MySQL integration tests passed**
-- Python syntax compilation passed
-- JavaScript syntax check passed
-
-## Database Notes
-
-- MySQL is the application's live database.
-- The schema uses InnoDB and utf8mb4.
-- Existing MySQL installations are upgraded for severity, publication timestamp, and tracking-token hash fields.
-- Older SQLite data from the first prototype is not imported automatically. Back up and migrate any records that need to be retained before switching environments.
-- The test database must be kept separate from real or production data.
-
-## Security Notes
-
-- The administrator password is stored as a Werkzeug password hash in environment configuration, not as plaintext in the repository.
-- Student tracking codes are randomly generated. Only the SHA-256 hash is stored in MySQL.
-- Both the report ID and private tracking code are required to view a report status.
-- Tracking results do not expose the submitted message, sender, URL, reporter name, or private notes.
+- Administrator passwords are verified using Werkzeug password hashes; plaintext passwords do not belong in the repository.
+- Student tracking codes are randomly generated. Only their SHA-256 hashes are stored.
+- Both the report ID and private tracking code are required for status lookup.
+- Tracking responses reveal status information, not the submitted message, sender, URL, reporter name, or private notes.
+- Student forms and administrator actions use CSRF protection.
 - Report confirmation and tracking responses use no-cache headers.
-- Student forms and admin actions use CSRF tokens.
-- Before public deployment, add rate limiting to report submissions, tracking lookups, and admin login; use HTTPS; set strong secrets; and configure MySQL backups and least-privilege credentials.
+- Reported suspicious URLs are rendered as plain text, not active links.
 
-## Testing Status
+**Before production use:** enforce HTTPS, use strong unique secrets, configure database backups and least-privilege database credentials, and add rate limiting to report submission, tracking lookup, and administrator login.
 
-The automated integration suite has passed against a GitHub Actions MySQL 8 service. This validates the tested report submission, tracking privacy, admin authentication, alert publication, and schema flows in CI. A production deployment still requires connecting a MySQL service, configuring production secrets, and confirming the live health check.
+## Database
+
+- MySQL 8+ is the live application database.
+- Tables use InnoDB and `utf8mb4`.
+- Application startup creates or upgrades the `reports` table.
+- The canonical schema is maintained in `database/schema.sql`.
+- Older SQLite prototype data is not imported automatically. Back up and migrate any records that must be retained before changing environments.
+- Keep test data isolated from real or production records.
 
 ---
+
+<div align="center">
+
 **CampusShield — Detect. Report. Protect.**
+
+Built to make campus communities more alert, informed, and safer.
+
+</div>
