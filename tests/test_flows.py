@@ -122,6 +122,10 @@ def test_admin_can_publish_and_unpublish_verified_alert(app, client):
 
     dashboard = admin_client.get("/admin/")
     assert dashboard.status_code == 200
+    # Reported phishing URLs must never become clickable links in the admin UI.
+    assert b"https://example.invalid/scholarship" in dashboard.data
+    assert b'href="https://example.invalid/scholarship"' not in dashboard.data
+    assert b"Untrusted URL" in dashboard.data
 
     published = admin_client.post(
         f"/admin/reports/{report_id}/status",
